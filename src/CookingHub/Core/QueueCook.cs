@@ -75,8 +75,9 @@ public static class QueueCook
 
             if (job.IsPinned)
             {
-                // 钉死：不够或超格则本轮跳过、不进 ConsumeAt；否则只装这一锅并结束本轮。
+                // 钉死：不够或超格则本轮跳过、不进 ConsumeAt；已装菜谱则结束本轮不拼钉死。
                 if (takes == null || CookRun.Slots(stove, takes) > stove.MaxFood) continue;
+                if (dishes.Count > 0) break;
 
                 var pinned = new List<Recipe>(job.RecipeIds.Count);
                 var found = true;

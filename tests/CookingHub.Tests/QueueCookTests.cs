@@ -338,4 +338,24 @@ public class QueueCookTests
 
         Assert.Equal(new[] { StirFry, FancyStirFry }, Assert.Single(game.Started).RecipeIds);
     }
+
+    [Fact]
+    public void A_pinned_job_is_not_packed_after_a_skipped_recipe()
+    {
+        var game = new FakeGame { IsStoveOpen = false, Level = Core.Kitchen.ShippedMultiPotLevel,
+            Stock = { S(1, Rice), S(2, Pork), S(3, Wheat), S(4, Pork) } };
+        game.AddIdle(Kitchen, "Kitchen Stove");
+        var pin = QueueJob.Pinned(new[] { StirFry }, new[] { new PinNeed(Wheat, 1), new PinNeed(Pork, 1) });
+        var queue = new CookQueue(new Dictionary<long, IReadOnlyList<QueueJob>>
+        {
+            [Kitchen] = new[] { QueueJob.Recipe(PorkRice), QueueJob.Recipe(PorkRice), pin }
+        });
+
+        var turn = Assert.Single(Run(game, queue));
+
+        Assert.Equal(new[] { PorkRice }, turn.RecipeIds);
+        Assert.Equal(new[] { 0 }, turn.ConsumeAt);
+        Assert.Equal(2, game.IdlePots[Kitchen].Count);
+        Assert.True(queue.For(Kitchen)[2].IsPinned);
+    }
 }
