@@ -1254,9 +1254,9 @@
     });
   }
 
-  // Pin 签名或关界面时 N=1；chainMax 变小则 clamp。
+  // 灶 id + 锅内 Pin 快照变化或关界面时 N=1；chainMax 变小则 clamp。
   function syncChainN(isShown) {
-    var pin = isShown ? ((overlay.stove && overlay.stove.name) || '') + '|' + JSON.stringify(overlay.ids || []) : '';
+    var pin = isShown ? String((overlay.stove && overlay.stove.id) || '') + '|' + JSON.stringify(overlay.pin || []) : '';
 
     if (!overlay.show || !isShown || pin !== station.chainPin) {
       station.chainN = 1;

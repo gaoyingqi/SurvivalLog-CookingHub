@@ -310,6 +310,15 @@ public static class CookRun
     public static int ChainMax(Kitchen kitchen, CookQueue queue, long stoveId, IReadOnlyList<PinNeed> pin, bool isSpoilingFirst, bool isByUnit, int maxFood) =>
         1 + ExtraCopies(kitchen, queue, stoveId, pin, isSpoilingFirst, isByUnit, maxFood);
 
+    /// <summary>锅内按 ItemId 升序合并的钉死需求；Count=0 的堆不计。</summary>
+    public static IReadOnlyList<PinNeed> PinFromPot(Stove stove) =>
+        stove.Pot
+            .Where(stack => stack.Count > 0)
+            .GroupBy(stack => stack.ItemId)
+            .OrderBy(group => group.Key)
+            .Select(group => new PinNeed(group.Key, group.Sum(stack => stack.Count)))
+            .ToList();
+
     /// <summary>把本灶已留的 takes 加回库存；堆已从 Left 消失时按原库存补回元数据。</summary>
     private static Kitchen PutBack(Kitchen left, IReadOnlyList<Take> takes, bool isByUnit, IReadOnlyList<Stack> original)
     {

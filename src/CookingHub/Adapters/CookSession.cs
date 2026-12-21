@@ -471,12 +471,7 @@ internal sealed class CookSession
     {
         if (stove.IsHotPot || !new StartWant.QueuedPot().IsMetBy(stove, last)) return 1;
 
-        var pin = stove.Pot
-            .Where(stack => stack.Count > 0)
-            .GroupBy(stack => stack.ItemId)
-            .OrderBy(group => group.Key)
-            .Select(group => new PinNeed(group.Key, group.Sum(stack => stack.Count)))
-            .ToList();
+        var pin = CookRun.PinFromPot(stove);
 
         return pin.Count == 0 ? 1 : CookRun.ChainMax(kitchen, _queue, stove.FurnitureId, pin, _isSpoilingFirst, stove.SlotsByUnit, stove.MaxFood);
     }

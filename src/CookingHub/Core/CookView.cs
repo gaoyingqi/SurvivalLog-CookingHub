@@ -70,6 +70,7 @@ public static class CookView
         WriteQueueCovered(json, stove, station);
         json.WriteBoolean("queueFull", station.Queue.Sum(job => job.Count) >= CookQueue.Limit);
         json.WriteNumber("chainMax", station.ChainMax < 2 ? 1 : station.ChainMax);
+        WritePin(json, "pin", CookRun.PinFromPot(stove));
         json.WriteBoolean("addsDish", CookRun.KeepsPot(kitchen, stove, 1));
         WriteIds(json, "ids", advice.Lines.Select(line => line.RecipeId));
         json.WriteStartArray("lines");
@@ -121,6 +122,7 @@ public static class CookView
             .ToList();
 
         json.WriteStartObject("stove");
+        json.WriteNumber("id", stove.FurnitureId);
         json.WriteString("name", stove.Name);
         json.WriteNumber("speed", Math.Round(stove.SpeedRate, 2));
         json.WriteNumber("bonus", stove.QualityBonus);
@@ -232,21 +234,24 @@ public static class CookView
             json.WriteBoolean("pinned", job.IsPinned);
             json.WriteNumber("count", job.Count);
 
-            if (job.IsPinned)
-            {
-                json.WriteStartArray("pin");
+            if (job.IsPinned) WritePin(json, "pin", job.Pin!);
 
-                foreach (var need in job.Pin!)
-                {
-                    json.WriteStartObject();
-                    json.WriteNumber("id", need.ItemId);
-                    json.WriteNumber("n", need.Count);
-                    json.WriteEndObject();
-                }
+            json.WriteEndObject();
+        }
 
-                json.WriteEndArray();
-            }
+        json.WriteEndArray();
+    }
 
+    /// <summary>钉死需求数组：[{id, n}, ...]，ItemId 升序。</summary>
+    private static void WritePin(Utf8JsonWriter json, string name, IReadOnlyList<PinNeed> pin)
+    {
+        json.WriteStartArray(name);
+
+        foreach (var need in pin)
+        {
+            json.WriteStartObject();
+            json.WriteNumber("id", need.ItemId);
+            json.WriteNumber("n", need.Count);
             json.WriteEndObject();
         }
 

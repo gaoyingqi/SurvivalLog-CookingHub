@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Globalization;
 using CookingHub.Core;
@@ -635,6 +636,54 @@ public class PageScriptTests
         var cooking = Station(cookingGame, StationExtras.FromRecipeIds(null, 0, Array.Empty<int>()) with { ChainMax = 4 }, isCooking: true);
 
         Assert.False(cooking.Is("cookingPage().getElementById('ch-chain')"));
+    }
+
+    [Fact]
+    public void Overlay_names_the_stove_id_and_the_open_pot_pin()
+    {
+        var game = Stocked();
+
+        game.Pot.Add(S(8, Rice, count: 2, owner: Workbench));
+        game.Pot.Add(S(9, Pork, owner: Workbench));
+
+        var kitchen = game.Kitchen();
+
+        using var overlay = JsonDocument.Parse(CookView.Overlay(kitchen, kitchen.Stove!, isShowingOdds: true));
+
+        Assert.Equal(StoveId, overlay.RootElement.GetProperty("stove").GetProperty("id").GetInt64());
+
+        var pin = overlay.RootElement.GetProperty("pin");
+
+        Assert.Equal(Rice, pin[0].GetProperty("id").GetInt32());
+        Assert.Equal(2, pin[0].GetProperty("n").GetInt32());
+        Assert.Equal(Pork, pin[1].GetProperty("id").GetInt32());
+        Assert.Equal(1, pin[1].GetProperty("n").GetInt32());
+    }
+
+    [Fact]
+    public void Changing_the_pot_pin_resets_the_chain_stepper_to_one()
+    {
+        var game = Stocked();
+
+        game.Pot.Add(S(8, Rice, owner: Workbench));
+        game.Forecasts.Add(new Forecast(PorkRice, true, true));
+
+        var extras = StationExtras.FromRecipeIds(null, 0, Array.Empty<int>()) with { ChainMax = 4 };
+        var page = Station(game, extras);
+
+        page.Click("cookingPage().getElementById('ch-chain').querySelectorAll('button')[1]");
+
+        Assert.Equal("x2", page.Text("cookingPage().getElementById('ch-chain-n').textContent"));
+
+        game.Pot.Clear();
+        game.Pot.Add(S(8, Rice, count: 2, owner: Workbench));
+
+        var kitchen = game.Kitchen();
+
+        page.Cooking(CookView.Overlay(kitchen, kitchen.Stove!, isShowingOdds: true, extras));
+        page.Poll();
+
+        Assert.Equal("x1", page.Text("cookingPage().getElementById('ch-chain-n').textContent"));
     }
 
     [Fact]
