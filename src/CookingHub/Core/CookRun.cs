@@ -13,6 +13,9 @@ public readonly record struct Take(long InstanceId, long OwnerId, int ItemId, in
 /// <summary>What a press did, as the line shown to the player. IsDone is false when nothing moved.</summary>
 public readonly record struct Pressed(bool IsDone, string Message);
 
+/// <summary>连做计划。Remaining 是已入队的额外锅数；Job 仅 Remaining 大于 0 时有。</summary>
+public readonly record struct ChainPlan(int Remaining, QueueJob? Job, string Message, bool StartThisPot);
+
 /// <summary>
 /// The presses that put food in the open cooking panel's pot: fill it for a dish, add one food,
 /// swap a spoiled item for a fresh one, and top the stove's fuel up. Food moves a stack at a time, the way the panel's
@@ -309,6 +312,50 @@ public static class CookRun
     /// <summary>连做上限：眼前一锅加上 ExtraCopies。</summary>
     public static int ChainMax(Kitchen kitchen, CookQueue queue, long stoveId, IReadOnlyList<PinNeed> pin, bool isSpoilingFirst, bool isByUnit, int maxFood) =>
         1 + ExtraCopies(kitchen, queue, stoveId, pin, isSpoilingFirst, isByUnit, maxFood);
+
+    /// <summary>
+    /// 按当前锅钉死食材计划连做。remaining = min(n-1, ExtraCopies, Limit-Occupied)；
+    /// remaining 大于 0 才带 Job。QueuedPot 且非火锅才开第 1 锅。
+    /// </summary>
+    public static ChainPlan PlanChain(Kitchen kitchen, CookQueue queue, long stoveId, int n, bool isSpoilingFirst, bool isChinese)
+    {
+        var failed = new ChainPlan(0, null, Texts.ChainFailed.Pick(isChinese), false);
+
+        if (kitchen.Stove is not { } stove) return failed;
+        if (stove.IsHotPot) return failed;
+        if (!new StartWant.QueuedPot().IsMetBy(stove, pending: null)) return failed;
+
+        var recipeIds = stove.Forecasts
+            .Where(forecast => forecast.RecipeId != 0 && forecast.RecipeId != Recipe.DarkFood)
+            .Select(forecast => forecast.RecipeId)
+            .Where(id => kitchen.Book.Recipes.ContainsKey(id))
+            .ToList();
+        var pin = PinFromPot(stove);
+
+        if (recipeIds.Count == 0 || pin.Count == 0) return failed;
+
+        var extra = ExtraCopies(kitchen, queue, stoveId, pin, isSpoilingFirst, stove.SlotsByUnit, stove.MaxFood);
+        var slots = CookQueue.Limit - queue.Occupied(stoveId);
+        var wanted = System.Math.Max(0, n - 1);
+        var remaining = System.Math.Min(wanted, System.Math.Min(extra, slots));
+        var job = remaining > 0 ? QueueJob.Pinned(recipeIds, pin, remaining) : null;
+
+        return new ChainPlan(remaining, job, ChainMessage(remaining, wanted, extra, slots, isChinese), true);
+    }
+
+    /// <summary>remaining 大于 0 用 Chained/Capped；为 0 用只做这一锅。并列时优先队列满。</summary>
+    private static string ChainMessage(int remaining, int wanted, int extra, int slots, bool isChinese)
+    {
+        if (remaining > 0)
+        {
+            if (remaining == wanted) return Texts.Chained.Say(isChinese, remaining);
+            if (extra < slots) return Texts.ChainCappedFood.Say(isChinese, remaining);
+
+            return Texts.ChainCappedFull.Say(isChinese, remaining);
+        }
+
+        return slots <= extra ? Texts.ChainOnlyThisFull.Pick(isChinese) : Texts.ChainOnlyThisFood.Pick(isChinese);
+    }
 
     /// <summary>锅内按 ItemId 升序合并的钉死需求；Count=0 的堆不计。</summary>
     public static IReadOnlyList<PinNeed> PinFromPot(Stove stove) =>

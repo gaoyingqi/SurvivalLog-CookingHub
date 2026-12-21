@@ -686,6 +686,66 @@ public class PageScriptTests
         Assert.Equal("x1", page.Text("cookingPage().getElementById('ch-chain-n').textContent"));
     }
 
+    private static FakeGame PotForChain()
+    {
+        var game = Stocked();
+
+        game.Pot.Add(S(8, Rice, owner: Workbench));
+        game.Forecasts.Add(new Forecast(PorkRice, true, true));
+
+        return game;
+    }
+
+    private static void RaiseChainN(PageScript page, int n)
+    {
+        for (var i = 1; i < n; i++) page.Click("cookingPage().getElementById('ch-chain').querySelectorAll('button')[1]");
+    }
+
+    [Fact]
+    public void Clicking_cook_with_chain_five_sends_chain_and_does_not_press_the_game_button()
+    {
+        var game = PotForChain();
+        var extras = StationExtras.FromRecipeIds(null, 0, Array.Empty<int>()) with { ChainMax = 5 };
+        var page = Station(game, extras);
+
+        RaiseChainN(page, 5);
+        Assert.Equal("x5", page.Text("cookingPage().getElementById('ch-chain-n').textContent"));
+
+        page.Click("cookingPage().getElementById('cookBtn')");
+
+        Assert.Equal(new PageCommand.Chain(5), Assert.Single(page.Sent));
+        Assert.Equal("0", page.Text("cookPresses"));
+
+        page.Status("Queued 4 more of this pot with the same ingredients.");
+        page.Cooking(CookView.Overlay(game.Kitchen(), game.Kitchen().Stove!, isShowingOdds: true, extras with { Start = 7 }));
+        page.Poll();
+
+        Assert.Equal("1", page.Text("cookPresses"));
+
+        page.Click("cookingPage().getElementById('cookBtn')");
+
+        Assert.Single(page.Sent);
+        Assert.Equal("2", page.Text("cookPresses"));
+    }
+
+    [Fact]
+    public void A_busy_page_does_not_intercept_the_cook_button()
+    {
+        var game = PotForChain();
+        var page = Station(game, StationExtras.FromRecipeIds(null, 0, Array.Empty<int>()) with { ChainMax = 5 });
+
+        RaiseChainN(page, 5);
+        page.Click(StationTab("Cook now"));
+        page.Click(LoadOn("Stir Fry"));
+
+        Assert.Equal(new PageCommand.Fill(StirFry), Assert.Single(page.Sent));
+
+        page.Click("cookingPage().getElementById('cookBtn')");
+
+        Assert.Single(page.Sent);
+        Assert.Equal("1", page.Text("cookPresses"));
+    }
+
     [Fact]
     public void A_pinned_job_that_occupies_the_limit_hides_the_Queue_button()
     {

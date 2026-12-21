@@ -478,7 +478,9 @@ function stationParts(frame, recipes, isCooking, shownIds) {
   panel.appendChild(filters);
   actions.className = 'action-buttons';
   cook.id = 'cookBtn';
-  cook.click = function () { cookPresses++; };
+  // 与浏览器 HTMLElement.click 一样：派发 click。游戏开灶监听在冒泡阶段计数。
+  cook.click = function () { dispatch(cook, 'click'); };
+  cook.addEventListener('click', function () { cookPresses++; });
   actions.appendChild(cook);
   fuel.className = 'fuel-section-header';
   panel.appendChild(section);
@@ -503,17 +505,31 @@ function hudButton() {
 // stopped it still all hear it.
 function dispatch(target, type, extra) {
   var isStopped = false;
-  var event = { type: type, target: target, relatedTarget: null, stopPropagation: function () { isStopped = true; } };
+  var isImmediate = false;
+  var event = {
+    type: type,
+    target: target,
+    relatedTarget: null,
+    defaultPrevented: false,
+    preventDefault: function () { event.defaultPrevented = true; },
+    stopPropagation: function () { isStopped = true; },
+    stopImmediatePropagation: function () { isStopped = true; isImmediate = true; }
+  };
   var doc = documentOf(target);
-  var hear = function (listeners) { (listeners || []).slice().forEach(function (listener) { listener(event); }); };
+  var hear = function (listeners) {
+    (listeners || []).slice().forEach(function (listener) {
+      if (!isImmediate) listener(event);
+    });
+  };
 
   Object.keys(extra || {}).forEach(function (key) { event[key] = extra[key]; });
 
   if (doc) hear(doc.captures[type]);
 
-  for (var node = target; node && !isStopped; node = node.parentElement) hear(node.listeners[type]);
-
-  if (doc && !isStopped) hear(doc.listeners[type]);
+  if (!isStopped) {
+    for (var node = target; node && !isStopped; node = node.parentElement) hear(node.listeners[type]);
+    if (doc && !isStopped) hear(doc.listeners[type]);
+  }
 }
 
 // focusin, focusout and input bubble the same way.

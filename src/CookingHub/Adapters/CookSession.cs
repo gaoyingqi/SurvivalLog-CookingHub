@@ -312,8 +312,7 @@ internal sealed class CookSession
                 Press($"unqueue {unqueue.Index}", () => PressUnqueue(unqueue.Index));
                 break;
             case PageCommand.Chain chain:
-                // 只解析入日志；连做入队不在这一步做。
-                _log($"chain {chain.N}: parsed");
+                Press($"chain {chain.N}", () => PressChain(chain.N));
                 break;
             default:
                 throw new InvalidOperationException("unhandled page command " + command);
@@ -331,6 +330,31 @@ internal sealed class CookSession
         _nextQueueAt = 0f;
 
         return pressed;
+    }
+
+    /// <summary>钉死当前锅并连做 n 次：Prepend 额外锅，QueuedPot 则 AskToStart。</summary>
+    private Pressed PressChain(int n)
+    {
+        if (_game.Read() is not CookRead.Ready { Kitchen: var kitchen })
+        {
+            _log($"chain {n}: remaining=0 start=False");
+            return new Pressed(false, Texts.ChainFailed.Pick(IsChinese));
+        }
+
+        var stoveId = kitchen.Stove?.FurnitureId ?? 0;
+        var plan = CookRun.PlanChain(kitchen, _queue, stoveId, n, _isSpoilingFirst, IsChinese);
+
+        _log($"chain {n}: remaining={plan.Remaining} start={plan.StartThisPot}");
+
+        if (plan.Job is { } job)
+        {
+            _queue = _queue.Prepend(stoveId, job);
+            _nextQueueAt = 0f;
+        }
+
+        if (plan.StartThisPot) AskToStart(stoveId, new StartWant.QueuedPot(), CookTicker.Now());
+
+        return new Pressed(plan.StartThisPot, plan.Message);
     }
 
     /// <summary>按任务下标移除一锅；出界 toast、不改队列。</summary>

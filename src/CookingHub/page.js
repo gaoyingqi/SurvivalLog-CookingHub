@@ -30,6 +30,7 @@
   var byIdMemo = { version: -1, map: {} };
   var countsMemo = { key: '', counts: null };
   var isBusy = false;
+  var lettingStart = false;
   var busyTimer = 0;
   var hasReportedOddsDrawn = false;
   // The Toolkit's page API (window.ExiledToolkit). The game can run its script after this one, so this stays null
@@ -395,6 +396,18 @@
 
     doc.__chDelegated = true;
     doc.addEventListener('click', function (e) {
+      var cook = e.target && e.target.closest && e.target.closest('#cookBtn');
+
+      // N>1 才拦开始烹饪：busy / 复位后的程序点击走游戏原按钮。
+      if (cook && !isBusy && !lettingStart && station.chainN > 1 && (overlay.chainMax || 0) >= 2 && !cook.disabled) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        var n = station.chainN;
+        station.chainN = 1;
+        sendAction('chain|' + n);
+        return;
+      }
+
       var node = marked(e.target, '__chPress');
 
       if (!node) return;
@@ -1302,7 +1315,12 @@
     if (!cook || cook.disabled || !isIdle) return;
 
     station.started = token;
-    cook.click();
+    lettingStart = true;
+    try {
+      cook.click();
+    } finally {
+      lettingStart = false;
+    }
   }
 
   // ---------- odds on the cooking screen ----------
