@@ -297,4 +297,45 @@ public class QueueCookTests
         Assert.Equal(new[] { PorkRice, PorkRice }, turn.RecipeIds);
         Assert.Equal(4, game.IdlePots[Kitchen].Count);
     }
+
+    [Fact]
+    public void A_pinned_pot_moves_in_once_and_does_not_pack_the_next_recipe()
+    {
+        var game = new FakeGame { IsStoveOpen = false, Level = Core.Kitchen.ShippedMultiPotLevel,
+            Stock = { S(1, Rice), S(2, Pork), S(3, Wheat), S(4, Pork) } };
+        game.AddIdle(Kitchen, "Kitchen Stove");
+        var pin = QueueJob.Pinned(new[] { PorkRice }, new[] { new PinNeed(Rice, 1), new PinNeed(Pork, 1) });
+        var queue = CookQueue.Empty.Prepend(Kitchen, pin).Add(Kitchen, StirFry);
+
+        var turn = Assert.Single(Run(game, queue));
+
+        Assert.Equal(new[] { PorkRice }, turn.RecipeIds);
+        Assert.Equal(new[] { 0 }, turn.ConsumeAt);
+        Assert.Equal(2, game.IdlePots[Kitchen].Count);
+    }
+
+    [Fact]
+    public void A_short_pinned_job_stays_and_the_next_recipe_cooks()
+    {
+        var game = new FakeGame { IsStoveOpen = false, Stock = { S(1, Wheat), S(2, Pork) } };
+        game.AddIdle(Kitchen, "Kitchen Stove");
+        var pin = QueueJob.Pinned(new[] { PorkRice }, new[] { new PinNeed(Rice, 1), new PinNeed(Pork, 1) }, 4);
+        var queue = CookQueue.Empty.Prepend(Kitchen, pin).Add(Kitchen, StirFry);
+
+        var turn = Assert.Single(Run(game, queue));
+
+        Assert.Equal(new[] { StirFry }, turn.RecipeIds);
+        Assert.Equal(new[] { 1 }, turn.ConsumeAt);
+    }
+
+    [Fact]
+    public void A_pinned_tag_dish_starts_with_every_tier()
+    {
+        var game = new FakeGame { IsStoveOpen = false, Stock = { S(1, Wheat), S(2, Pork) } };
+        game.AddIdle(Kitchen, "Kitchen Stove");
+        var pin = QueueJob.Pinned(new[] { StirFry }, new[] { new PinNeed(Wheat, 1), new PinNeed(Pork, 1) });
+        Run(game, CookQueue.Empty.Prepend(Kitchen, pin));
+
+        Assert.Equal(new[] { StirFry, FancyStirFry }, Assert.Single(game.Started).RecipeIds);
+    }
 }

@@ -20,8 +20,8 @@ public enum QueueStep
     Waiting,
 }
 
-/// <summary>One stove's turn. RecipeIds are the dishes whose food went in, in queue order, and leave the queue; empty when none did.</summary>
-public sealed record QueueTurn(long StoveId, QueueStep Step, IReadOnlyList<int> RecipeIds, string Message);
+/// <summary>One stove's turn. RecipeIds are the dishes whose food went in, in queue order; ConsumeAt is the job indexes those dishes consume, empty when none did.</summary>
+public sealed record QueueTurn(long StoveId, QueueStep Step, IReadOnlyList<int> RecipeIds, IReadOnlyList<int> ConsumeAt, string Message);
 
 /// <summary>
 /// Cooks each stove's queue once its last dishes are cleared out: an idle home stove with an empty pot gets the first
@@ -48,7 +48,8 @@ public static class QueueCook
 
             var turn = Turn(game, kitchen, idle, queue, isSpoilingFirst, isChinese);
 
-            foreach (var cooked in turn.RecipeIds) queue = queue.Remove(turn.StoveId, cooked);
+            // 按任务下标消耗，禁止开灶成功路径 Remove(recipeId)。
+            queue = queue.ConsumeAt(turn.StoveId, turn.ConsumeAt);
 
             turns.Add(turn);
         }
@@ -60,26 +61,50 @@ public static class QueueCook
     /// The queued dishes this stove cooks now, in queue order, with the food set aside for each: the first one it can
     /// cook, then at the multi-pot level each later one whose food fits in the slots still free. Empty when none.
     /// </summary>
-    public static IReadOnlyList<(Recipe Recipe, IReadOnlyList<Take> Takes)> NextDishes(Kitchen kitchen, Stove stove, CookQueue queue, bool isSpoilingFirst)
+    public static IReadOnlyList<(IReadOnlyList<Recipe> Recipes, IReadOnlyList<Take> Takes, int JobIndex)> NextDishes(Kitchen kitchen, Stove stove, CookQueue queue, bool isSpoilingFirst)
     {
         var reservation = Reservation.Of(kitchen, queue, isSpoilingFirst, stove.SlotsByUnit);
         var queued = queue.For(stove.FurnitureId);
-        var dishes = new List<(Recipe Recipe, IReadOnlyList<Take> Takes)>();
+        var dishes = new List<(IReadOnlyList<Recipe> Recipes, IReadOnlyList<Take> Takes, int JobIndex)>();
         var used = 0;
 
         for (var index = 0; index < queued.Count; index++)
         {
-            var takes = reservation.For(stove.FurnitureId, index);
+            var job = queued[index];
+            var takes = reservation.NextPot(stove.FurnitureId, index);
 
-            if (takes == null || !kitchen.Book.Recipes.TryGetValue(queued[index].RecipeIds[0], out var recipe) || !CanCook(kitchen, stove, recipe, takes)) continue;
+            if (job.IsPinned)
+            {
+                // 钉死：不够或超格则本轮跳过、不进 ConsumeAt；否则只装这一锅并结束本轮。
+                if (takes == null || CookRun.Slots(stove, takes) > stove.MaxFood) continue;
+
+                var pinned = new List<Recipe>(job.RecipeIds.Count);
+                var found = true;
+
+                foreach (var id in job.RecipeIds)
+                {
+                    if (!kitchen.Book.Recipes.TryGetValue(id, out var pinnedRecipe)) { found = false; break; }
+
+                    pinned.Add(pinnedRecipe);
+                }
+
+                if (!found) continue;
+
+                dishes.Add((pinned, takes, index));
+                break;
+            }
+
+            // 菜谱：留料为空则试后面的；一锅多道，下一任务将是钉死则停。
+            if (takes == null || !kitchen.Book.Recipes.TryGetValue(job.RecipeIds[0], out var recipe) || !CanCook(kitchen, stove, recipe, takes)) continue;
 
             var slots = CookRun.Slots(stove, takes);
 
             if (used + slots > stove.MaxFood) continue;
 
-            dishes.Add((recipe, takes));
+            dishes.Add((new[] { recipe }, takes, index));
             used += slots;
 
+            if (index + 1 < queued.Count && queued[index + 1].IsPinned) break;
             if (!kitchen.IsMultiPot) break;
         }
 
@@ -111,9 +136,11 @@ public static class QueueCook
         if (dishes.Count == 0) return Wait(stove, Texts.QueueShort.Say(isChinese, stove.Name));
 
         var loaded = new List<Recipe>();
+        var consumeAt = new List<int>();
 
-        foreach (var (recipe, takes) in dishes)
+        foreach (var (recipes, takes, jobIndex) in dishes)
         {
+            // 钉死一轮只 MoveIn 一次 Pin takes；菜谱仍按道 MoveIn。
             var moved = CookRun.MoveIn(game, takes, stove.WorkbenchId);
 
             // Food that went in only in part spoils the pot's match: the first dish waits, a later one ends the fill.
@@ -124,17 +151,18 @@ public static class QueueCook
                 break;
             }
 
-            loaded.Add(recipe);
+            loaded.AddRange(recipes);
+            consumeAt.Add(jobIndex);
         }
 
         var ids = loaded.Select(recipe => recipe.Id).ToList();
         var names = Names(loaded, isChinese);
 
-        if (idle.IsOpen) return new QueueTurn(stove.FurnitureId, QueueStep.Loaded, ids, Texts.Starting.Say(isChinese, names));
+        if (idle.IsOpen) return new QueueTurn(stove.FurnitureId, QueueStep.Loaded, ids, consumeAt, Texts.Starting.Say(isChinese, names));
 
         return game.Start(stove.FurnitureId, StartIds(kitchen.Book, loaded))
-            ? new QueueTurn(stove.FurnitureId, QueueStep.Started, ids, Texts.QueueStarted.Say(isChinese, names, stove.Name))
-            : new QueueTurn(stove.FurnitureId, QueueStep.NotStarted, ids, Texts.QueueNotStarted.Say(isChinese, names, stove.Name));
+            ? new QueueTurn(stove.FurnitureId, QueueStep.Started, ids, consumeAt, Texts.QueueStarted.Say(isChinese, names, stove.Name))
+            : new QueueTurn(stove.FurnitureId, QueueStep.NotStarted, ids, consumeAt, Texts.QueueNotStarted.Say(isChinese, names, stove.Name));
     }
 
     /// <summary>
@@ -159,5 +187,5 @@ public static class QueueCook
 
     private static string TagKey(Recipe recipe) => string.Join(",", recipe.Tags.OrderBy(tag => tag));
 
-    private static QueueTurn Wait(Stove stove, string message) => new(stove.FurnitureId, QueueStep.Waiting, System.Array.Empty<int>(), message);
+    private static QueueTurn Wait(Stove stove, string message) => new(stove.FurnitureId, QueueStep.Waiting, System.Array.Empty<int>(), System.Array.Empty<int>(), message);
 }

@@ -228,7 +228,8 @@ internal sealed class CookSession
             _idleBefore.Remove(turn.StoveId);
         }
 
-        foreach (var recipeId in turn.RecipeIds) _queue = _queue.Remove(turn.StoveId, recipeId);
+        // 与 QueueCook.Run 同一组任务下标，禁止按 recipeId Remove。
+        _queue = _queue.ConsumeAt(turn.StoveId, turn.ConsumeAt);
 
         if (turn.Step == QueueStep.Loaded) AskToStart(turn.StoveId, new StartWant.QueuedPot(), now);
 
