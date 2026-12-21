@@ -975,7 +975,8 @@
       var isCovered = covered[i] !== false;
       var names = ids.map(function (recipeId) { return recipeOf(recipeId).name; }).join(say('listComma'));
 
-      add('q' + i + ':' + ids.join(',') + ':' + (job.pinned ? 1 : 0) + ':' + (job.count || 1) + ':' + (dish ? dishVersion[id] : '-') + ':' + (isCovered ? 1 : 0), function () {
+      // 行 key 带 pin 的 id/n，否则同菜谱不同钉死会复用旧行。
+      add('q' + i + ':' + ids.join(',') + ':' + (job.pinned ? 1 : 0) + ':' + (job.count || 1) + ':' + (job.pin || []).map(function (need) { return need.id + '/' + need.n; }).join(',') + ':' + (dish ? dishVersion[id] : '-') + ':' + (isCovered ? 1 : 0), function () {
         var recipe = recipeOf(id);
         var second = job.pinned ? pinLine(doc, job.pin) : (dish ? whereLine(doc, dish) : null);
         var row = viewRow(doc, recipe, (i + 1) + '. ' + names, second, isCovered ? 'fillable' : 'insuff');

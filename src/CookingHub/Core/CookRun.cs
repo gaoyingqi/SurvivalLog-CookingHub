@@ -273,10 +273,15 @@ public static class CookRun
     /// <summary>
     /// 扣掉其他灶已留的料、加回本灶队列后，还能再钉死几锅（不含眼前这一锅）。
     /// 连续 PlanPinned + Without，不用件数相除；无 Stacking 一次会整堆留走。空/null Pin 立即返回 0。
+    /// 上限是 Limit - Occupied：队列满则 0，免得次数器出现后再 toast 只能做这一锅。
     /// </summary>
     public static int ExtraCopies(Kitchen kitchen, CookQueue queue, long stoveId, IReadOnlyList<PinNeed> pin, bool isSpoilingFirst, bool isByUnit, int maxFood)
     {
         if (pin is not { Count: > 0 }) return 0;
+
+        var room = CookQueue.Limit - queue.Occupied(stoveId);
+
+        if (room <= 0) return 0;
 
         var reservation = Reservation.Of(kitchen, queue, isSpoilingFirst, isByUnit);
         var left = reservation.Left;
@@ -292,7 +297,7 @@ public static class CookRun
 
         var copies = 0;
 
-        while (true)
+        while (copies < room)
         {
             var takes = PlanPinned(left, pin, isSpoilingFirst);
 

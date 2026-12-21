@@ -755,6 +755,55 @@ public class PageScriptTests
         Assert.Equal(0, Count(page, "cookingPage().querySelectorAll('.book-item')[1].querySelectorAll('.ch-x')"));
     }
 
+    [Fact]
+    public void A_pinned_queue_row_shows_the_pin_items_and_the_same_ingredients_chip()
+    {
+        var pin = QueueJob.Pinned(new[] { PorkRice }, new[] { new PinNeed(Rice, 1), new PinNeed(Pork, 1) });
+        var page = Station(Stocked(), new StationExtras(null, 0, new[] { pin }));
+
+        page.Click(StationTab("Queued"));
+
+        var row = page.Text("cookingPage().querySelector('.ch-view').querySelectorAll('.book-item')[0].textContent");
+
+        Assert.Contains("Rice x1", row);
+        Assert.Contains("Pork x1", row);
+        Assert.Contains("same ingredients", row);
+    }
+
+    [Fact]
+    public void A_new_pin_at_the_head_redraws_the_queued_row()
+    {
+        var kitchen = Stocked().Kitchen();
+        var first = QueueJob.Pinned(new[] { PorkRice }, new[] { new PinNeed(Rice, 1), new PinNeed(Pork, 1) });
+        var second = QueueJob.Pinned(new[] { PorkRice }, new[] { new PinNeed(Wheat, 1), new PinNeed(Pork, 1) });
+        var queued = CookQueue.Empty.Prepend(StoveId, first).Prepend(StoveId, second);
+        var delta = new OverlayDelta();
+        var page = new PageScript();
+
+        page.Catalog(CatalogView.Write(Book));
+        page.OpenCooking();
+        page.Run($"stationParts(cookingFrame, {StationBook}, false)");
+
+        var firstPatch = delta.Next(CookView.Overlay(kitchen, kitchen.Stove!, isShowingOdds: true, new StationExtras(null, 0, new[] { first })))!;
+
+        page.Cooking(firstPatch.Json);
+        delta.Sent(firstPatch);
+        page.Poll();
+        page.Click(StationTab("Queued"));
+
+        Assert.Contains("Rice x1", page.Text("cookingPage().querySelector('.ch-view').querySelectorAll('.book-item')[0].querySelector('.ch-where').textContent"));
+
+        var next = delta.Next(CookView.Overlay(kitchen, kitchen.Stove!, isShowingOdds: true, new StationExtras(null, 0, queued.For(StoveId))))!;
+
+        page.Cooking(next.Json);
+        page.Poll();
+
+        var head = page.Text("cookingPage().querySelector('.ch-view').querySelectorAll('.book-item')[0].querySelector('.ch-where').textContent");
+
+        Assert.Contains("Wheat x1", head);
+        Assert.DoesNotContain("Rice", head);
+    }
+
     private static string QueueOnBookRow(int index) => $"cookingPage().querySelectorAll('.book-item')[{index}].querySelector('.ch-x')";
 
     [Fact]

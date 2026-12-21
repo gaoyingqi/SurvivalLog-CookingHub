@@ -126,4 +126,24 @@ public class ReservationTests
 
         Assert.Equal(1, CookRun.ExtraCopies(kitchen, queue, 800, pin, true, true, 8));
     }
+
+    [Fact]
+    public void ExtraCopies_is_zero_when_the_queue_is_full()
+    {
+        var kitchen = new FakeGame { Stock = { S(1, Rice, count: 40), S(2, Pork, count: 40) }, SlotsByUnit = true }.Kitchen();
+        var queue = Enumerable.Range(0, CookQueue.Limit).Aggregate(CookQueue.Empty, (q, _) => q.Add(800, PorkRice));
+        var pin = new[] { new PinNeed(Rice, 1), new PinNeed(Pork, 1) };
+
+        Assert.Equal(0, CookRun.ExtraCopies(kitchen, queue, 800, pin, true, true, 8));
+        Assert.Equal(1, CookRun.ChainMax(kitchen, queue, 800, pin, true, true, 8));
+    }
+
+    [Fact]
+    public void ExtraCopies_caps_at_queue_limit_when_stacking_stock_is_huge()
+    {
+        var kitchen = new FakeGame { Stock = { S(1, Rice, count: 100), S(2, Pork, count: 100) }, SlotsByUnit = true }.Kitchen();
+        var pin = new[] { new PinNeed(Rice, 1), new PinNeed(Pork, 1) };
+
+        Assert.Equal(CookQueue.Limit, CookRun.ExtraCopies(kitchen, CookQueue.Empty, 800, pin, true, isByUnit: true, maxFood: 8));
+    }
 }
