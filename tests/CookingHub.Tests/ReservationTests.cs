@@ -66,4 +66,64 @@ public class ReservationTests
         Assert.False(reservation.Covers(Book.Recipes[PorkRice]));
         Assert.True(reservation.Covers(Book.Recipes[StirFry]));
     }
+
+    [Fact]
+    public void PlanPinned_takes_only_that_item_not_another_of_the_same_type()
+    {
+        var kitchen = new FakeGame { Stock = { S(1, Wheat), S(2, Pork), S(3, Rice) } }.Kitchen();
+        var takes = CookRun.PlanPinned(kitchen, new[] { new PinNeed(Rice, 1), new PinNeed(Pork, 1) }, true);
+
+        Assert.Equal(new long[] { 2, 3 }, takes!.Select(t => t.InstanceId).OrderBy(id => id));
+    }
+
+    [Fact]
+    public void ExtraCopies_is_one_when_a_whole_stack_covers_the_pin_twice_on_paper()
+    {
+        var kitchen = new FakeGame { Stock = { S(1, Rice, count: 10), S(2, Pork, count: 10) } }.Kitchen();
+        var pin = new[] { new PinNeed(Rice, 5), new PinNeed(Pork, 5) };
+        var copies = CookRun.ExtraCopies(kitchen, CookQueue.Empty, 800, pin, true, isByUnit: false, maxFood: 8);
+
+        Assert.Equal(1, copies); // 无 Stacking 第一次把整堆 10 留走
+    }
+
+    [Fact]
+    public void Queue_covered_uses_job_index_not_expanded_pots()
+    {
+        var kitchen = new FakeGame { Stock = { S(1, Rice, count: 4), S(2, Pork, count: 4) }, SlotsByUnit = true }.Kitchen();
+        var pin = QueueJob.Pinned(new[] { PorkRice }, new[] { new PinNeed(Rice, 1), new PinNeed(Pork, 1) }, 4);
+        var queue = CookQueue.Empty.Prepend(800, pin).Add(800, StirFry);
+        var reservation = Reservation.Of(kitchen, queue, true, isByUnit: true);
+
+        Assert.NotNull(reservation.NextPot(800, 0));
+        Assert.Null(reservation.NextPot(800, 1)); // StirFry 没有小麦；不要读成钉死第 2 锅
+        Assert.Equal(4, reservation.Pots(800, 0).Count);
+    }
+
+    [Fact]
+    public void ExtraCopies_ignores_food_another_stove_already_reserved()
+    {
+        var kitchen = new FakeGame { Stock = { S(1, Rice), S(2, Pork) }, SlotsByUnit = true }.Kitchen();
+        var queue = CookQueue.Empty.Add(801, PorkRice);
+        var pin = new[] { new PinNeed(Rice, 1), new PinNeed(Pork, 1) };
+
+        Assert.Equal(0, CookRun.ExtraCopies(kitchen, queue, 800, pin, true, true, 8));
+    }
+
+    [Fact(Timeout = 2000)]
+    public async Task ExtraCopies_is_zero_when_the_pin_is_empty()
+    {
+        var kitchen = new FakeGame { Stock = { S(1, Rice), S(2, Pork) } }.Kitchen();
+
+        Assert.Equal(0, await Task.Run(() => CookRun.ExtraCopies(kitchen, CookQueue.Empty, 800, Array.Empty<PinNeed>(), true, true, 8)));
+    }
+
+    [Fact]
+    public void ExtraCopies_adds_back_food_this_stove_already_reserved()
+    {
+        var kitchen = new FakeGame { Stock = { S(1, Rice), S(2, Pork) }, SlotsByUnit = true }.Kitchen();
+        var queue = CookQueue.Empty.Add(800, PorkRice);
+        var pin = new[] { new PinNeed(Rice, 1), new PinNeed(Pork, 1) };
+
+        Assert.Equal(1, CookRun.ExtraCopies(kitchen, queue, 800, pin, true, true, 8));
+    }
 }

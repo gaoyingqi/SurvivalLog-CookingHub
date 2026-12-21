@@ -13,13 +13,13 @@ namespace CookingHub.Core;
 /// </summary>
 public sealed class Reservation
 {
-    private readonly IReadOnlyDictionary<long, IReadOnlyList<IReadOnlyList<Take>?>> _takes;
+    private readonly IReadOnlyDictionary<long, IReadOnlyList<IReadOnlyList<IReadOnlyList<Take>?>>> _pots;
     private readonly bool _isSpoilingFirst;
 
-    private Reservation(Kitchen left, IReadOnlyDictionary<long, IReadOnlyList<IReadOnlyList<Take>?>> takes, bool isSpoilingFirst)
+    private Reservation(Kitchen left, IReadOnlyDictionary<long, IReadOnlyList<IReadOnlyList<IReadOnlyList<Take>?>>> pots, bool isSpoilingFirst)
     {
         Left = left;
-        _takes = takes;
+        _pots = pots;
         _isSpoilingFirst = isSpoilingFirst;
     }
 
@@ -29,31 +29,59 @@ public sealed class Reservation
     public static Reservation Of(Kitchen kitchen, CookQueue queue, bool isSpoilingFirst, bool isByUnit)
     {
         var left = kitchen;
-        var takes = new Dictionary<long, IReadOnlyList<IReadOnlyList<Take>?>>();
+        var pots = new Dictionary<long, IReadOnlyList<IReadOnlyList<IReadOnlyList<Take>?>>>();
 
         foreach (var stoveId in queue.ByStove.Keys.OrderBy(id => id))
         {
-            var stoveTakes = new List<IReadOnlyList<Take>?>();
+            var stoveJobs = new List<IReadOnlyList<IReadOnlyList<Take>?>>();
 
             foreach (var job in queue.For(stoveId))
             {
-                var recipeId = job.RecipeIds[0];
-                var plan = kitchen.Book.Recipes.TryGetValue(recipeId, out var recipe) && IsCookable(kitchen, recipe) ? CookRun.Plan(left, recipe, isSpoilingFirst) : null;
+                var jobPots = new List<IReadOnlyList<Take>?>();
+                var failed = false;
 
-                if (plan != null) left = Without(left, plan, isByUnit);
+                for (var n = 0; n < job.Count; n++)
+                {
+                    IReadOnlyList<Take>? plan = null;
 
-                stoveTakes.Add(plan);
+                    if (!failed)
+                    {
+                        plan = job.IsPinned
+                            ? CookRun.PlanPinned(left, job.Pin!, isSpoilingFirst)
+                            : kitchen.Book.Recipes.TryGetValue(job.RecipeIds[0], out var recipe) && IsCookable(kitchen, recipe)
+                                ? CookRun.Plan(left, recipe, isSpoilingFirst)
+                                : null;
+
+                        if (plan != null) left = Without(left, plan, isByUnit);
+                        else failed = true;
+                    }
+
+                    jobPots.Add(plan);
+                }
+
+                stoveJobs.Add(jobPots);
             }
 
-            takes[stoveId] = stoveTakes;
+            pots[stoveId] = stoveJobs;
         }
 
-        return new Reservation(left, takes, isSpoilingFirst);
+        return new Reservation(left, pots, isSpoilingFirst);
     }
 
-    /// <summary>The food set aside for the stove's queued dish at that place in its queue, or null when the food left did not cover it.</summary>
-    public IReadOnlyList<Take>? For(long stoveId, int index) =>
-        _takes.TryGetValue(stoveId, out var stoveTakes) && index >= 0 && index < stoveTakes.Count ? stoveTakes[index] : null;
+    /// <summary>任务下标，该任务下一锅的留料；食物不够则为 null。与 <see cref="NextPot"/> 相同。</summary>
+    public IReadOnlyList<Take>? For(long stoveId, int index) => NextPot(stoveId, index);
+
+    /// <summary>该任务尚未做的第一锅留料；任务下标越界或没有锅则为 null。</summary>
+    public IReadOnlyList<Take>? NextPot(long stoveId, int jobIndex)
+    {
+        var pots = Pots(stoveId, jobIndex);
+
+        return pots.Count == 0 ? null : pots[0];
+    }
+
+    /// <summary>该任务每锅的留料，长度等于任务 Count；第一次不够则后面全是 null。</summary>
+    public IReadOnlyList<IReadOnlyList<Take>?> Pots(long stoveId, int jobIndex) =>
+        _pots.TryGetValue(stoveId, out var jobs) && jobIndex >= 0 && jobIndex < jobs.Count ? jobs[jobIndex] : System.Array.Empty<IReadOnlyList<Take>?>();
 
     /// <summary>True when the food left after every queued dish covers the recipe.</summary>
     public bool Covers(Recipe recipe) => CookRun.Plan(Left, recipe, _isSpoilingFirst) != null;
@@ -61,7 +89,8 @@ public sealed class Reservation
     /// <summary>A dish the cook cannot make yet is never cooked from the queue, so it holds no food.</summary>
     private static bool IsCookable(Kitchen kitchen, Recipe recipe) => recipe.Id != Recipe.DarkFood && recipe.IsUnlocked(kitchen.Level, kitchen.CraftUnlocked);
 
-    private static Kitchen Without(Kitchen kitchen, IReadOnlyList<Take> takes, bool isByUnit)
+    /// <summary>按填锅语义从库存扣掉 takes：无 Stacking 整堆，有 Stacking / IsByUse 按份。</summary>
+    internal static Kitchen Without(Kitchen kitchen, IReadOnlyList<Take> takes, bool isByUnit)
     {
         var units = takes.GroupBy(take => take.InstanceId).ToDictionary(group => group.Key, group => group.Sum(take => isByUnit || take.IsByUse ? take.Units : take.Count));
         var stock = kitchen.Stock

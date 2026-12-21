@@ -243,6 +243,90 @@ public static class CookRun
         return takes;
     }
 
+    /// <summary>按 PinNeed 的 ItemId 精确留料；同类型其他物品不顶替。空 Pin 或不够则 null。</summary>
+    public static IReadOnlyList<Take>? PlanPinned(Kitchen kitchen, IReadOnlyList<PinNeed> pin, bool isSpoilingFirst)
+    {
+        if (pin is not { Count: > 0 }) return null;
+
+        var used = new HashSet<long>();
+        var takes = new List<Take>();
+        var fresh = kitchen.Stock.Where(stack => !stack.IsSpoiled && stack.Count > 0).ToList();
+
+        foreach (var need in pin)
+        {
+            var free = fresh.Where(stack => stack.ItemId == need.ItemId && !used.Contains(stack.InstanceId));
+            var cover = Cover(Ordered(free, isSpoilingFirst), need.Count);
+
+            if (cover == null) return null;
+
+            foreach (var take in cover) used.Add(take.InstanceId);
+
+            takes.AddRange(cover);
+        }
+
+        return takes;
+    }
+
+    /// <summary>
+    /// 扣掉其他灶已留的料、加回本灶队列后，还能再钉死几锅（不含眼前这一锅）。
+    /// 连续 PlanPinned + Without，不用件数相除；无 Stacking 一次会整堆留走。空/null Pin 立即返回 0。
+    /// </summary>
+    public static int ExtraCopies(Kitchen kitchen, CookQueue queue, long stoveId, IReadOnlyList<PinNeed> pin, bool isSpoilingFirst, bool isByUnit, int maxFood)
+    {
+        if (pin is not { Count: > 0 }) return 0;
+
+        var reservation = Reservation.Of(kitchen, queue, isSpoilingFirst, isByUnit);
+        var left = reservation.Left;
+        var jobs = queue.For(stoveId);
+
+        for (var index = 0; index < jobs.Count; index++)
+        {
+            foreach (var pot in reservation.Pots(stoveId, index))
+            {
+                if (pot != null) left = PutBack(left, pot, isByUnit, kitchen.Stock);
+            }
+        }
+
+        var copies = 0;
+
+        while (true)
+        {
+            var takes = PlanPinned(left, pin, isSpoilingFirst);
+
+            if (takes == null) break;
+
+            var slots = takes.Sum(take => isByUnit || take.IsByUse ? take.Units : 1);
+
+            if (slots > maxFood) break;
+
+            left = Reservation.Without(left, takes, isByUnit);
+            copies++;
+        }
+
+        return copies;
+    }
+
+    /// <summary>连做上限：眼前一锅加上 ExtraCopies。</summary>
+    public static int ChainMax(Kitchen kitchen, CookQueue queue, long stoveId, IReadOnlyList<PinNeed> pin, bool isSpoilingFirst, bool isByUnit, int maxFood) =>
+        1 + ExtraCopies(kitchen, queue, stoveId, pin, isSpoilingFirst, isByUnit, maxFood);
+
+    /// <summary>把本灶已留的 takes 加回库存；堆已从 Left 消失时按原库存补回元数据。</summary>
+    private static Kitchen PutBack(Kitchen left, IReadOnlyList<Take> takes, bool isByUnit, IReadOnlyList<Stack> original)
+    {
+        var units = takes.GroupBy(take => take.InstanceId).ToDictionary(group => group.Key, group => group.Sum(take => isByUnit || take.IsByUse ? take.Units : take.Count));
+        var stock = left.Stock.ToList();
+
+        foreach (var (id, used) in units)
+        {
+            var index = stock.FindIndex(stack => stack.InstanceId == id);
+
+            if (index >= 0) stock[index] = stock[index] with { Count = stock[index].Count + used };
+            else stock.Add(original.First(stack => stack.InstanceId == id) with { Count = used });
+        }
+
+        return left with { Stock = stock };
+    }
+
     /// <summary>Fresh stacks in the order a fill uses them; food that keeps comes last when spoiling first, first otherwise.</summary>
     private static IEnumerable<Stack> Ordered(IEnumerable<Stack> stacks, bool isSpoilingFirst)
     {
