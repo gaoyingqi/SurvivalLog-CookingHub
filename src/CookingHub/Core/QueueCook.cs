@@ -71,7 +71,7 @@ public static class QueueCook
         {
             var takes = reservation.For(stove.FurnitureId, index);
 
-            if (takes == null || !kitchen.Book.Recipes.TryGetValue(queued[index], out var recipe) || !CanCook(kitchen, stove, recipe, takes)) continue;
+            if (takes == null || !kitchen.Book.Recipes.TryGetValue(queued[index].RecipeIds[0], out var recipe) || !CanCook(kitchen, stove, recipe, takes)) continue;
 
             var slots = CookRun.Slots(stove, takes);
 

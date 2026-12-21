@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace CookingHub.Core;
 
@@ -63,12 +64,13 @@ public static class CookWarmUp
         var queue = CookQueue.Empty.Add(StoveId, StirFry);
         var reserved = Reservation.Of(kitchen, queue, true, false);
         var delta = new OverlayDelta();
-        var first = delta.Next(CookView.Overlay(kitchen, stove, true, new StationExtras(PorkRice, 1, queue.For(StoveId), reserved)))!;
+        var queued = queue.For(StoveId).Select(job => job.RecipeIds[0]).ToList();
+        var first = delta.Next(CookView.Overlay(kitchen, stove, true, new StationExtras(PorkRice, 1, queued, reserved)))!;
 
         delta.Sent(first);
 
         // The next overlay differs only in its start token, so every book row goes as its id.
-        var next = delta.Next(CookView.Overlay(kitchen, stove, true, new StationExtras(PorkRice, 2, queue.For(StoveId), reserved), isShowingUnlearned: true));
+        var next = delta.Next(CookView.Overlay(kitchen, stove, true, new StationExtras(PorkRice, 2, queued, reserved), isShowingUnlearned: true));
 
         CatalogView.Write(book);
         OverlayPrint.Of(kitchen, true, true, queue, PorkRice, 1);

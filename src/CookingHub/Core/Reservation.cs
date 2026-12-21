@@ -35,8 +35,9 @@ public sealed class Reservation
         {
             var stoveTakes = new List<IReadOnlyList<Take>?>();
 
-            foreach (var recipeId in queue.For(stoveId))
+            foreach (var job in queue.For(stoveId))
             {
+                var recipeId = job.RecipeIds[0];
                 var plan = kitchen.Book.Recipes.TryGetValue(recipeId, out var recipe) && IsCookable(kitchen, recipe) ? CookRun.Plan(left, recipe, isSpoilingFirst) : null;
 
                 if (plan != null) left = Without(left, plan, isByUnit);

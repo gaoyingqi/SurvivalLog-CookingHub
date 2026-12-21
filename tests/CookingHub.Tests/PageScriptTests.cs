@@ -733,7 +733,7 @@ public class PageScriptTests
         var game = Stocked();
         var queue = CookQueue.Empty.Add(StoveId, PorkRice).Add(StoveId, StirFry);
         var reserved = Reservation.Of(game.Kitchen(), queue, isSpoilingFirst: true, isByUnit: false);
-        var page = Station(game, new StationExtras(null, 0, queue.For(StoveId), reserved));
+        var page = Station(game, new StationExtras(null, 0, queue.For(StoveId).Select(job => job.RecipeIds[0]).ToList(), reserved));
 
         page.Click(StationTab("Queued"));
 

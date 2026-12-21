@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CookingHub.Core;
 using ExiledToolkit;
 using ExiledToolkit.Game;
@@ -416,7 +417,7 @@ internal sealed class CookSession
 
             var reserved = _queue.IsEmpty ? null : Reservation.Of(kitchen, _queue, _isSpoilingFirst, stove.SlotsByUnit);
 
-            overlay = CookView.Overlay(kitchen, stove, _isShowingOdds, new StationExtras(last, start, _queue.For(stove.FurnitureId), reserved, speedup), _isShowingUnlearned);
+            overlay = CookView.Overlay(kitchen, stove, _isShowingOdds, new StationExtras(last, start, _queue.For(stove.FurnitureId).Select(job => job.RecipeIds[0]).ToList(), reserved, speedup), _isShowingUnlearned);
         }
         else
         {

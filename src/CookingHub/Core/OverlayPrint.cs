@@ -96,7 +96,25 @@ public static class OverlayPrint
                 stove.Add(pair.Key);
                 stove.Add(pair.Value.Count);
 
-                foreach (var id in pair.Value) stove.Add(id);
+                foreach (var job in pair.Value)
+                {
+                    stove.Add(job.RecipeIds.Count);
+
+                    foreach (var id in job.RecipeIds) stove.Add(id);
+
+                    stove.Add(job.Pin?.Count ?? 0);
+
+                    if (job.Pin is { } pin)
+                    {
+                        foreach (var need in pin)
+                        {
+                            stove.Add(need.ItemId);
+                            stove.Add(need.Count);
+                        }
+                    }
+
+                    stove.Add(job.Count);
+                }
 
                 sum += stove.Value;
             }
