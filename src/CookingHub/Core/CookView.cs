@@ -9,13 +9,18 @@ namespace CookingHub.Core;
 
 /// <summary>
 /// What the session keeps for the open stove: the dish it last started (null when none this game start), the start
-/// token, which counts up once per filled pot that should also start the stove (0 for none), its queued dishes, and the
+/// token, which counts up once per filled pot that should also start the stove (0 for none), its queued jobs, and the
 /// food set aside for every stove's queue (null when nothing is queued anywhere). CookSpeedup is how many times faster
-/// another mod (Machine Speed) makes the next cook than the game would, 1 for none.
+/// another mod (Machine Speed) makes the next cook than the game would, 1 for none. ChainMax is how many pots of the
+/// current pin can be cooked in a row; 1 means the stepper stays hidden.
 /// </summary>
-public sealed record StationExtras(int? Last, int Start, IReadOnlyList<int> Queue, Reservation? Reserved = null, float CookSpeedup = 1f)
+public sealed record StationExtras(int? Last, int Start, IReadOnlyList<QueueJob> Queue, Reservation? Reserved = null, float CookSpeedup = 1f, int ChainMax = 1)
 {
-    public static readonly StationExtras None = new(null, 0, Array.Empty<int>());
+    public static readonly StationExtras None = new(null, 0, Array.Empty<QueueJob>());
+
+    /// <summary>把菜谱 id 列表收成 Count=1 的菜谱任务。</summary>
+    public static StationExtras FromRecipeIds(int? last, int start, IReadOnlyList<int> recipeIds, Reservation? reserved = null, float cookSpeedup = 1f) =>
+        new(last, start, recipeIds.Select(QueueJob.Recipe).ToList(), reserved, cookSpeedup);
 
     /// <summary>The speedup the cook time is divided by: a speedup that is not a positive number means none.</summary>
     public float SafeCookSpeedup => float.IsFinite(CookSpeedup) && CookSpeedup > 0f ? CookSpeedup : 1f;
@@ -61,9 +66,10 @@ public static class CookView
         else json.WriteNull("last");
 
         json.WriteNumber("start", station.Start);
-        WriteIds(json, "queue", station.Queue);
+        WriteQueue(json, station.Queue);
         WriteQueueCovered(json, stove, station);
-        json.WriteBoolean("queueFull", station.Queue.Count >= CookQueue.Limit);
+        json.WriteBoolean("queueFull", station.Queue.Sum(job => job.Count) >= CookQueue.Limit);
+        json.WriteNumber("chainMax", station.ChainMax < 2 ? 1 : station.ChainMax);
         json.WriteBoolean("addsDish", CookRun.KeepsPot(kitchen, stove, 1));
         WriteIds(json, "ids", advice.Lines.Select(line => line.RecipeId));
         json.WriteStartArray("lines");
@@ -214,12 +220,45 @@ public static class CookView
         return (soonest, sorted);
     }
 
-    /// <summary>For each dish queued on this stove, whether food is set aside for it; false means it waits for more food.</summary>
+    /// <summary>队列任务对象：ids / pinned / count，钉死时带 pin。</summary>
+    private static void WriteQueue(Utf8JsonWriter json, IReadOnlyList<QueueJob> jobs)
+    {
+        json.WriteStartArray("queue");
+
+        foreach (var job in jobs)
+        {
+            json.WriteStartObject();
+            WriteIds(json, "ids", job.RecipeIds);
+            json.WriteBoolean("pinned", job.IsPinned);
+            json.WriteNumber("count", job.Count);
+
+            if (job.IsPinned)
+            {
+                json.WriteStartArray("pin");
+
+                foreach (var need in job.Pin!)
+                {
+                    json.WriteStartObject();
+                    json.WriteNumber("id", need.ItemId);
+                    json.WriteNumber("n", need.Count);
+                    json.WriteEndObject();
+                }
+
+                json.WriteEndArray();
+            }
+
+            json.WriteEndObject();
+        }
+
+        json.WriteEndArray();
+    }
+
+    /// <summary>每个任务下一锅是否留到了料；false 表示食材不足。与 NextPot 对齐，不是展开后的锅序。</summary>
     private static void WriteQueueCovered(Utf8JsonWriter json, Stove stove, StationExtras station)
     {
         json.WriteStartArray("queueCovered");
 
-        for (var index = 0; index < station.Queue.Count; index++) json.WriteBooleanValue(station.Reserved is not { } reserved || reserved.For(stove.FurnitureId, index) != null);
+        for (var index = 0; index < station.Queue.Count; index++) json.WriteBooleanValue(station.Reserved is not { } reserved || reserved.NextPot(stove.FurnitureId, index) != null);
 
         json.WriteEndArray();
     }

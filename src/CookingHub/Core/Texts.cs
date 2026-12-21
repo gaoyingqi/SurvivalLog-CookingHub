@@ -54,6 +54,12 @@ public static class Texts
     public static readonly Phrase QueueNoHeat = new("{0} has dishes queued but no fuel or power.", "{0}有排队的菜，但没有燃料或电力。");
     public static readonly Phrase QueueShort = new("{0} has dishes queued but not enough fresh food for any of them.", "{0}有排队的菜，但新鲜食材不够做其中任何一道。");
     public static readonly Phrase Starting = new("Loaded the ingredients for {0}. Starting to cook.", "已为{0}放好食材，正在开始烹饪。");
+    public static readonly Phrase Chained = new("Queued {0} more of this pot with the same ingredients.", "已用同样食材再排 {0} 锅。");
+    public static readonly Phrase ChainCappedFull = new("Queued {0} more of this pot with the same ingredients. The queue is full.", "已用同样食材再排 {0} 锅。队列已满。");
+    public static readonly Phrase ChainCappedFood = new("Queued {0} more of this pot with the same ingredients. Not enough fresh food for more.", "已用同样食材再排 {0} 锅。新鲜食材不够再做更多。");
+    public static readonly Phrase ChainOnlyThisFull = new("The queue is full. This pot will cook once.", "队列已满，只做这一锅。");
+    public static readonly Phrase ChainOnlyThisFood = new("Not enough fresh food for more. This pot will cook once.", "新鲜食材不够再做更多，只做这一锅。");
+    public static readonly Phrase ChainFailed = new("Couldn't queue more of this pot. Press Start Cooking again.", "没能按同样食材连做。请再点「开始烹饪」。");
 
     public static readonly Phrase Bag = new("Bag", "背包");
     public static readonly Phrase Storage = new("Storage", "储物");
@@ -105,7 +111,9 @@ public static class Texts
         ("tabQueue", new("Queued", "队列")),
         ("waiting", new("waiting", "等待中")),
         ("queueShortChip", new("short of food", "食材不足")),
-        ("queueNote", new("This stove cooks these in order once you take its finished dishes out. Each dish's ingredients are reserved, so Load and other stoves won't use them. A dish that's short of food waits while the next one cooks.", "取走这个灶具里做好的菜后，它会按顺序做这些菜。每道菜的食材都已留好，「放入」和其他灶具不会用掉。食材不够的菜会等着，先做下一道。")),
+        ("chainTimes", new("x{0}", "x{0}次")),
+        ("queuePinned", new("same ingredients", "同样食材")),
+        ("queueNote", new("This stove cooks these in order once you take its finished dishes out. Each dish's ingredients are reserved, so Load and other stoves won't use them. A dish that's short of food waits while the next one cooks. A line marked same ingredients uses the exact food from that pot. Remove takes off one pot.", "取走这个灶具里做好的菜后，它会按顺序做这些菜。每道菜的食材都已留好，「放入」和其他灶具不会用掉。食材不够的菜会等着，先做下一道。带「同样食材」的一行会按那口锅里的具体食材做。点「移除」会少一锅。")),
         ("queueNone", new("Nothing is queued for this stove. Press Queue on a dish to add it. If the stove is empty and not cooking, it starts right away.", "这个灶具没有排队的菜。点击菜品的「排队」即可加入。灶具空着又没在烹饪时，会马上开始做。")),
         ("spoiledWord", new("spoiled", "已变质")),
         ("nowNote", new("Made from your bag and every storage. Dishes whose food spoils soonest come first.", "用背包和所有储物里的食材。食材最快变质的菜排在前面。")),

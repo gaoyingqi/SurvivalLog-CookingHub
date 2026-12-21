@@ -23,7 +23,7 @@ public class CookSpeedupTests
 
     private static double ShownCookSeconds(Kitchen kitchen, float speedup)
     {
-        var extras = new StationExtras(null, 0, Array.Empty<int>(), CookSpeedup: speedup);
+        var extras = StationExtras.FromRecipeIds(null, 0, Array.Empty<int>(), cookSpeedup: speedup);
 
         using var overlay = JsonDocument.Parse(CookView.Overlay(kitchen, kitchen.Stove!, isShowingOdds: true, extras));
 

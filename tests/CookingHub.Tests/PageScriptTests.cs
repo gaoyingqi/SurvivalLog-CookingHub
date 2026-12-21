@@ -463,7 +463,7 @@ public class PageScriptTests
     [Fact]
     public void Repeat_last_shows_on_an_idle_empty_stove_and_asks_for_the_last_dish()
     {
-        var page = Station(Stocked(), new StationExtras(PorkRice, 0, Array.Empty<int>()));
+        var page = Station(Stocked(), StationExtras.FromRecipeIds(PorkRice, 0, Array.Empty<int>()));
 
         Assert.Contains("Pork Rice", page.Text("cookingPage().getElementById('ch-repeat').textContent"));
 
@@ -479,13 +479,13 @@ public class PageScriptTests
 
         game.Pot.Add(S(8, Rice, owner: Workbench));
 
-        var page = Station(game, new StationExtras(PorkRice, 7, Array.Empty<int>()));
+        var page = Station(game, StationExtras.FromRecipeIds(PorkRice, 7, Array.Empty<int>()));
 
         page.Poll();
 
         Assert.Equal("1", page.Text("cookPresses"));
 
-        var busy = Station(game, new StationExtras(PorkRice, 9, Array.Empty<int>()), isCooking: true);
+        var busy = Station(game, StationExtras.FromRecipeIds(PorkRice, 9, Array.Empty<int>()), isCooking: true);
 
         Assert.Equal("0", busy.Text("cookPresses"));
     }
@@ -508,7 +508,7 @@ public class PageScriptTests
     [Fact]
     public void The_cooking_screen_has_a_Queued_tab_counting_the_stove_queue()
     {
-        var page = Station(Stocked(), new StationExtras(null, 0, new[] { StirFry, PorkRice }));
+        var page = Station(Stocked(), StationExtras.FromRecipeIds(null, 0, new[] { StirFry, PorkRice }));
 
         Assert.Equal("Recipe Book,Cook now,Queued,Pantry", page.Text("cookingPage().querySelectorAll('.ch-tab').map(function (t) { return t.getAttribute('data-label').split('|')[0]; }).join(',')"));
         Assert.Equal("2", page.Text(StationTab("Queued") + ".getAttribute('data-label').split('|')[1]"));
@@ -579,7 +579,7 @@ public class PageScriptTests
     [Fact]
     public void A_full_queue_offers_no_Queue_button()
     {
-        var page = Station(Stocked(), new StationExtras(null, 0, Enumerable.Repeat(StirFry, CookQueue.Limit).ToList()));
+        var page = Station(Stocked(), StationExtras.FromRecipeIds(null, 0, Enumerable.Repeat(StirFry, CookQueue.Limit).ToList()));
 
         Assert.Equal(0, Count(page, "cookingPage().querySelectorAll('.book-item')[1].querySelectorAll('.ch-x')"));
     }
@@ -587,7 +587,7 @@ public class PageScriptTests
     [Fact]
     public void The_Queued_tab_lists_the_queue_in_order_and_Remove_takes_one_off()
     {
-        var page = Station(Stocked(), new StationExtras(null, 0, new[] { StirFry, PorkRice }));
+        var page = Station(Stocked(), StationExtras.FromRecipeIds(null, 0, new[] { StirFry, PorkRice }));
 
         page.Click(StationTab("Queued"));
 
@@ -597,6 +597,53 @@ public class PageScriptTests
         page.Click(ViewRow("Pork Rice") + ".querySelector('.ch-x')");
 
         Assert.Equal(new PageCommand.Unqueue(PorkRice), Assert.Single(page.Sent));
+    }
+
+    [Fact]
+    public void Remove_on_the_head_of_the_queue_sends_unqueue_zero()
+    {
+        var page = Station(Stocked(), StationExtras.FromRecipeIds(null, 0, new[] { StirFry, PorkRice }));
+
+        page.Click(StationTab("Queued"));
+        page.Click("cookingPage().querySelector('.ch-view').querySelectorAll('.book-item')[0].querySelector('.ch-x')");
+
+        Assert.Equal(new PageCommand.Unqueue(0), Assert.Single(page.Sent));
+    }
+
+    [Fact]
+    public void A_chain_stepper_shows_when_chainMax_is_at_least_two_and_hides_when_the_pot_is_empty_or_cooking()
+    {
+        var filled = Stocked();
+
+        filled.Pot.Add(S(8, Rice, owner: Workbench));
+
+        var shown = Station(filled, StationExtras.FromRecipeIds(null, 0, Array.Empty<int>()) with { ChainMax = 4 });
+
+        Assert.True(shown.Is("cookingPage().getElementById('ch-chain')"));
+        Assert.Contains("x1", shown.Text("cookingPage().getElementById('ch-chain').textContent"));
+        Assert.False(shown.Is("cookingPage().getElementById('ch-chain-n') && cookingPage().getElementById('ch-chain-n').classList.contains('interactive-btn')"), "v1 middle is not clickable");
+
+        var empty = Station(Stocked(), StationExtras.FromRecipeIds(null, 0, Array.Empty<int>()) with { ChainMax = 4 });
+
+        Assert.False(empty.Is("cookingPage().getElementById('ch-chain')"));
+
+        var cookingGame = Stocked();
+
+        cookingGame.Pot.Add(S(8, Rice, owner: Workbench));
+        cookingGame.IsCooking = true;
+
+        var cooking = Station(cookingGame, StationExtras.FromRecipeIds(null, 0, Array.Empty<int>()) with { ChainMax = 4 }, isCooking: true);
+
+        Assert.False(cooking.Is("cookingPage().getElementById('ch-chain')"));
+    }
+
+    [Fact]
+    public void A_pinned_job_that_occupies_the_limit_hides_the_Queue_button()
+    {
+        var pin = QueueJob.Pinned(new[] { PorkRice }, new[] { new PinNeed(Rice, 1) }, CookQueue.Limit);
+        var page = Station(Stocked(), new StationExtras(null, 0, new[] { pin }));
+
+        Assert.Equal(0, Count(page, "cookingPage().querySelectorAll('.book-item')[1].querySelectorAll('.ch-x')"));
     }
 
     private static string QueueOnBookRow(int index) => $"cookingPage().querySelectorAll('.book-item')[{index}].querySelector('.ch-x')";
@@ -685,7 +732,7 @@ public class PageScriptTests
     public void A_dish_only_set_aside_food_covers_is_hidden_since_it_cannot_be_loaded_or_queued()
     {
         var game = Stocked();
-        var page = Station(game, new StationExtras(null, 0, Array.Empty<int>(), SetAsideForAnotherStove(game)));
+        var page = Station(game, StationExtras.FromRecipeIds(null, 0, Array.Empty<int>(), SetAsideForAnotherStove(game)));
         var row = "cookingPage().querySelectorAll('.book-item')[0]";
 
         Assert.Equal("none", page.Text(row + ".style.display"));
@@ -707,8 +754,8 @@ public class PageScriptTests
         var pages = new[]
         {
             (Buttons: "Load,Queue", Page: Station(game)),
-            (Buttons: "Load", Page: Station(game, new StationExtras(null, 0, full))),
-            (Buttons: "", Page: Station(game, new StationExtras(null, 0, Array.Empty<int>(), SetAsideForAnotherStove(game)))),
+            (Buttons: "Load", Page: Station(game, StationExtras.FromRecipeIds(null, 0, full))),
+            (Buttons: "", Page: Station(game, StationExtras.FromRecipeIds(null, 0, Array.Empty<int>(), SetAsideForAnotherStove(game)))),
         };
 
         foreach (var (buttons, page) in pages)
@@ -733,7 +780,7 @@ public class PageScriptTests
         var game = Stocked();
         var queue = CookQueue.Empty.Add(StoveId, PorkRice).Add(StoveId, StirFry);
         var reserved = Reservation.Of(game.Kitchen(), queue, isSpoilingFirst: true, isByUnit: false);
-        var page = Station(game, new StationExtras(null, 0, queue.For(StoveId).Select(job => job.RecipeIds[0]).ToList(), reserved));
+        var page = Station(game, new StationExtras(null, 0, queue.For(StoveId), reserved));
 
         page.Click(StationTab("Queued"));
 

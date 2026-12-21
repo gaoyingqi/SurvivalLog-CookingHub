@@ -33,8 +33,11 @@ public abstract record PageCommand
     /// <summary>Put a dish at the end of the open stove's queue.</summary>
     public sealed record Queue(int RecipeId) : PageCommand;
 
-    /// <summary>Take a dish out of the open stove's queue.</summary>
-    public sealed record Unqueue(int RecipeId) : PageCommand;
+    /// <summary>按任务下标从打开的灶队列里去掉一锅；下标从 0 起。</summary>
+    public sealed record Unqueue(int Index) : PageCommand;
+
+    /// <summary>连做总锅数。N 至少为 2；chain|1 不是合法命令。</summary>
+    public sealed record Chain(int N) : PageCommand;
 
     /// <summary>Fill the open stove's free fuel slots from the bag and storage.</summary>
     public sealed record TopUp : PageCommand;
@@ -63,7 +66,8 @@ public abstract record PageCommand
             ("add" or "season", 2) when TryId(parts[1], out var itemId) => new Add(itemId),
             ("repeat", 1) => new Repeat(),
             ("queue", 2) when TryId(parts[1], out var recipeId) => new Queue(recipeId),
-            ("unqueue", 2) when TryId(parts[1], out var recipeId) => new Unqueue(recipeId),
+            ("unqueue", 2) when TryIndex(parts[1], out var index) => new Unqueue(index),
+            ("chain", 2) when TryId(parts[1], out var n) && n >= 2 => new Chain(n),
             ("topup", 1) => new TopUp(),
             ("swap", 2) when TryId(parts[1], out var itemId) => new Swap(itemId),
             _ => null,
@@ -73,4 +77,8 @@ public abstract record PageCommand
     private static bool IsSwitch(string text) => text is "0" or "1";
 
     private static bool TryId(string text, out int id) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out id) && id > 0;
+
+    /// <summary>0-based 下标：允许 0，拒绝负数。禁止复用 TryId（TryId 会丢掉 0）。</summary>
+    private static bool TryIndex(string text, out int index) =>
+        int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out index) && index >= 0;
 }

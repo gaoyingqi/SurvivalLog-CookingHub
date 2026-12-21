@@ -309,7 +309,11 @@ internal sealed class CookSession
                 Press($"queue {queue.RecipeId}", () => PressQueue(queue.RecipeId, true));
                 break;
             case PageCommand.Unqueue unqueue:
-                Press($"unqueue {unqueue.RecipeId}", () => PressQueue(unqueue.RecipeId, false));
+                Press($"unqueue {unqueue.Index}", () => PressUnqueue(unqueue.Index));
+                break;
+            case PageCommand.Chain chain:
+                // 只解析入日志；连做入队不在这一步做。
+                _log($"chain {chain.N}: parsed");
                 break;
             default:
                 throw new InvalidOperationException("unhandled page command " + command);
@@ -327,6 +331,24 @@ internal sealed class CookSession
         _nextQueueAt = 0f;
 
         return pressed;
+    }
+
+    /// <summary>按任务下标移除一锅；出界 toast、不改队列。</summary>
+    private Pressed PressUnqueue(int index)
+    {
+        if (_game.Read() is not CookRead.Ready { Kitchen: { Stove: { } stove } kitchen }) return new Pressed(false, Texts.NoStove.Pick(IsChinese));
+
+        var jobs = _queue.For(stove.FurnitureId);
+
+        if (index < 0 || index >= jobs.Count) return new Pressed(false, Texts.NoRecipe.Pick(IsChinese));
+
+        var job = jobs[index];
+        var name = kitchen.Book.Recipes.TryGetValue(job.RecipeIds[0], out var recipe) ? recipe.Name : "#" + job.RecipeIds[0];
+
+        _queue = _queue.RemoveAt(stove.FurnitureId, index);
+        _nextQueueAt = 0f;
+
+        return new Pressed(true, Texts.Unqueued.Say(IsChinese, name));
     }
 
     /// <summary>Fills the pot for the dish this stove last started, then asks the page to press the game's Cook button.</summary>
@@ -418,7 +440,7 @@ internal sealed class CookSession
 
             var reserved = _queue.IsEmpty ? null : Reservation.Of(kitchen, _queue, _isSpoilingFirst, stove.SlotsByUnit);
 
-            overlay = CookView.Overlay(kitchen, stove, _isShowingOdds, new StationExtras(last, start, _queue.For(stove.FurnitureId).Select(job => job.RecipeIds[0]).ToList(), reserved, speedup), _isShowingUnlearned);
+            overlay = CookView.Overlay(kitchen, stove, _isShowingOdds, new StationExtras(last, start, _queue.For(stove.FurnitureId), reserved, speedup, ChainMaxFor(kitchen, stove, last)), _isShowingUnlearned);
         }
         else
         {
@@ -442,6 +464,21 @@ internal sealed class CookSession
 
         _delta.Sent(patch);
         _shownPrint = print;
+    }
+
+    /// <summary>连做上限：火锅或 QueuedPot 不满足时为 1，否则 1+ExtraCopies。</summary>
+    private int ChainMaxFor(Kitchen kitchen, Stove stove, int? last)
+    {
+        if (stove.IsHotPot || !new StartWant.QueuedPot().IsMetBy(stove, last)) return 1;
+
+        var pin = stove.Pot
+            .Where(stack => stack.Count > 0)
+            .GroupBy(stack => stack.ItemId)
+            .OrderBy(group => group.Key)
+            .Select(group => new PinNeed(group.Key, group.Sum(stack => stack.Count)))
+            .ToList();
+
+        return pin.Count == 0 ? 1 : CookRun.ChainMax(kitchen, _queue, stove.FurnitureId, pin, _isSpoilingFirst, stove.SlotsByUnit, stove.MaxFood);
     }
 
     /// <summary>The start token goes out only while the pot shows what the start wants, so a pot the game half filled is never started.</summary>

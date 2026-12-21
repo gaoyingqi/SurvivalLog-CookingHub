@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace CookingHub.Core;
 
@@ -64,7 +63,7 @@ public static class CookWarmUp
         var queue = CookQueue.Empty.Add(StoveId, StirFry);
         var reserved = Reservation.Of(kitchen, queue, true, false);
         var delta = new OverlayDelta();
-        var queued = queue.For(StoveId).Select(job => job.RecipeIds[0]).ToList();
+        var queued = queue.For(StoveId);
         var first = delta.Next(CookView.Overlay(kitchen, stove, true, new StationExtras(PorkRice, 1, queued, reserved)))!;
 
         delta.Sent(first);

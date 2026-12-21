@@ -15,6 +15,10 @@ public class ParseTests
         Assert.Equal(new PageCommand.Repeat(), PageCommand.Parse("slmod|cookinghub|repeat"));
         Assert.Equal(new PageCommand.Queue(12), PageCommand.Parse("slmod|cookinghub|queue|12"));
         Assert.Equal(new PageCommand.Unqueue(12), PageCommand.Parse("slmod|cookinghub|unqueue|12"));
+        Assert.Equal(new PageCommand.Chain(5), PageCommand.Parse("slmod|cookinghub|chain|5"));
+        Assert.Equal(new PageCommand.Unqueue(0), PageCommand.Parse("slmod|cookinghub|unqueue|0"));
+        Assert.Null(PageCommand.Parse("slmod|cookinghub|chain|1"));
+        Assert.Null(PageCommand.Parse("slmod|cookinghub|unqueue|-1"));
         Assert.Equal(new PageCommand.TopUp(), PageCommand.Parse("slmod|cookinghub|topup"));
         Assert.Equal(new PageCommand.Swap(20), PageCommand.Parse("slmod|cookinghub|swap|20"));
         Assert.Equal(new PageCommand.Note("a|b"), PageCommand.Parse("slmod|cookinghub|diag|a|b"));

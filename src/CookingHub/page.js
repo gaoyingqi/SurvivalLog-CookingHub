@@ -150,6 +150,10 @@
 
     overlay = next;
     overlayVersion++;
+    if (!overlay.show) {
+      station.chainN = 1;
+      station.chainPin = '';
+    }
     refreshPages();
   }
 
@@ -219,7 +223,8 @@
     // Start cooking off the bottom. One height, 300px or less on a short screen, shows one and a half dishes and
     // scrolls past that. The suggestions scroll past three.
     '.cooking-system{min-height:780px!important}.recipe-section{min-height:300px!important}.prediction-list{height:min(300px,max(120px,calc(100vh - 740px)))!important;max-height:none!important}',
-    '.action-buttons>button{flex:1 1 0;min-width:0}.action-buttons>.ch-btn2{flex:0 0 auto}',
+    '.action-buttons>button{flex:1 1 0;min-width:0}.action-buttons>.ch-btn2,.action-buttons>.ch-chain{flex:0 0 auto}',
+    '.ch-chain{display:flex;align-items:center;gap:4px}.ch-chain>.ch-btn2{min-width:28px;padding:4px 8px}.ch-chain-n{min-width:28px;text-align:center;font-size:13px}',
     '.ch-bar{flex-shrink:0}',
     '#recipePanelTitle.ch-hidden,#dishFilterBox.ch-hidden{display:none!important}',
     '.ch-tabs{display:flex;gap:6px;margin-bottom:8px}',
@@ -296,7 +301,7 @@
   ];
 
   // What the player chose on the cooking screen; the version counts up with each choice so the views redraw.
-  var station = { tab: 'book', filter: 'all', sort: 'none', search: '', version: 0, started: 0 };
+  var station = { tab: 'book', filter: 'all', sort: 'none', search: '', version: 0, started: 0, chainN: 1, chainPin: '' };
 
   function drawStation(doc, win) {
     if (!overlay.show || !overlay.book) {
@@ -324,6 +329,7 @@
 
     drawStoveLine(doc);
     drawRepeat(doc);
+    drawChain(doc);
     drawTopUp(doc);
     pressStart(doc, win);
   }
@@ -334,6 +340,8 @@
 
     doc.__chStation = false;
     bookDrawn.list = null;
+    station.chainN = 1;
+    station.chainPin = '';
     doc.querySelectorAll('.' + OURS).forEach(function (node) { node.remove(); });
     doc.__chHover = null;
     hideOwnTip(doc);
@@ -545,7 +553,7 @@
         book: 0,
         now: (overlay.book || []).filter(isFree).length,
         unlearned: (overlay.book || []).filter(function (dish) { return dish.unlearned && isFree(dish); }).length,
-        queue: (overlay.queue || []).length,
+        queue: (overlay.queue || []).reduce(function (n, job) { return n + (job.count || 1); }, 0),
         pantry: (overlay.pantry || []).filter(function (s) { return s.spoiled > 0 || (s.hours != null && s.hours <= SPOILING_HOURS); }).length
       }
     };
@@ -939,7 +947,7 @@
   }
 
   // This stove's queue in the order it cooks, each with what its food needs and a button to take it off. A dish with
-  // no food set aside is short and waits.
+  // no food set aside is short and waits. 钉死行用 pin 列具体 Item，不要走菜谱的类型 where。
   function fillQueue(doc, add, win) {
     var queue = overlay.queue || [];
     var covered = overlay.queueCovered || [];
@@ -947,23 +955,35 @@
 
     add(queue.length ? 'note' : 'none', function () { return make(doc, 'div', 'ch-sub', queue.length ? say('queueNote') : say('queueNone')); });
 
-    queue.forEach(function (id, i) {
+    queue.forEach(function (job, i) {
+      var ids = job.ids || [];
+      var id = ids[0];
       var dish = byId[id];
       var isCovered = covered[i] !== false;
+      var names = ids.map(function (recipeId) { return recipeOf(recipeId).name; }).join(say('listComma'));
 
-      add('q' + i + ':' + id + ':' + (dish ? dishVersion[id] : '-') + ':' + (isCovered ? 1 : 0), function () {
+      add('q' + i + ':' + ids.join(',') + ':' + (job.pinned ? 1 : 0) + ':' + (job.count || 1) + ':' + (dish ? dishVersion[id] : '-') + ':' + (isCovered ? 1 : 0), function () {
         var recipe = recipeOf(id);
-        var row = viewRow(doc, recipe, (i + 1) + '. ' + recipe.name, dish ? whereLine(doc, dish) : null, isCovered ? 'fillable' : 'insuff');
+        var second = job.pinned ? pinLine(doc, job.pin) : (dish ? whereLine(doc, dish) : null);
+        var row = viewRow(doc, recipe, (i + 1) + '. ' + names, second, isCovered ? 'fillable' : 'insuff');
 
-        if (dish) addGives(doc, row.children[1], dish.gives);
+        if (dish && !job.pinned) addGives(doc, row.children[1], dish.gives);
 
         recipeTip(doc, win, row, id);
+        if (job.pinned) row.appendChild(make(doc, 'span', 'ch-sp ch-dim', say('queuePinned')));
+        if ((job.count || 1) > 1) row.appendChild(make(doc, 'span', 'ch-sp ch-dim', say('chainTimes', job.count)));
         row.appendChild(make(doc, 'span', 'ch-sp ch-dim', say(isCovered ? 'waiting' : 'queueShortChip')));
-        row.appendChild(pageButton(doc, 'span', 'ch-x', say('unqueue'), function () { sendAction('unqueue|' + id); }));
+        row.appendChild(pageButton(doc, 'span', 'ch-x', say('unqueue'), function () { sendAction('unqueue|' + i); }));
 
         return row;
       });
     });
+  }
+
+  function pinLine(doc, pin) {
+    var text = (pin || []).map(function (need) { return itemOf(need.id).name + ' x' + need.n; }).join(say('listComma'));
+
+    return make(doc, 'div', 'ch-where ' + OURS, text);
   }
 
   // Every food the player has, soonest to spoil first; a click puts one in the pot from wherever it is kept.
@@ -1199,6 +1219,54 @@
     var hours = Math.floor(minutes / 60);
 
     return hours > 0 ? say('hm', hours, minutes % 60) : say('mins', minutes);
+  }
+
+  // #cookBtn 旁的连做次数器：− xN +。v1 中间不可点。不要用 pageButton（会带 __chPress）。
+  function drawChain(doc) {
+    var actions = heldPart(doc, '__chActions', '.action-buttons');
+    var cook = doc.getElementById('cookBtn');
+    var stove = overlay.stove;
+    var isShown = (overlay.chainMax || 0) >= 2 && !overlay.cooking && !overlay.potEmpty && stove && !stove.hotPot;
+
+    syncChainN(isShown);
+    keepDrawn(doc, 'ch-chain', isShown + ':' + catVersion + ':' + (overlay.chainMax || 0) + ':' + station.chainN, actions, cook && cook.nextSibling, isShown && function () {
+      var box = make(doc, 'div', 'ch-chain ' + OURS);
+      var minus = make(doc, 'button', 'ch-btn2 interactive-btn', '−');
+      var mid = make(doc, 'span', 'ch-chain-n', say('chainTimes', station.chainN));
+      var plus = make(doc, 'button', 'ch-btn2 interactive-btn', '+');
+
+      mid.id = 'ch-chain-n';
+      minus.setAttribute('data-interactive', '');
+      plus.setAttribute('data-interactive', '');
+      minus.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (station.chainN > 1) choose(function () { station.chainN--; });
+      });
+      plus.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (station.chainN < (overlay.chainMax || 1)) choose(function () { station.chainN++; });
+      });
+      box.appendChild(minus);
+      box.appendChild(mid);
+      box.appendChild(plus);
+
+      return box;
+    });
+  }
+
+  // Pin 签名或关界面时 N=1；chainMax 变小则 clamp。
+  function syncChainN(isShown) {
+    var pin = isShown ? ((overlay.stove && overlay.stove.name) || '') + '|' + JSON.stringify(overlay.ids || []) : '';
+
+    if (!overlay.show || !isShown || pin !== station.chainPin) {
+      station.chainN = 1;
+      station.chainPin = pin;
+    }
+
+    var max = overlay.chainMax || 1;
+
+    if (station.chainN > max) station.chainN = max;
+    if (station.chainN < 1) station.chainN = 1;
   }
 
   // Refills the pot with the dish this stove last started and starts it again: only while it stands empty and idle.
