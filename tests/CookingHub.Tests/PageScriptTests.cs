@@ -612,17 +612,21 @@ public class PageScriptTests
     }
 
     [Fact]
-    public void A_chain_stepper_shows_when_chainMax_is_at_least_two_and_hides_when_the_pot_is_empty_or_cooking()
+    public void A_chain_stepper_shows_while_the_pot_has_food_even_when_chainMax_is_one_and_hides_when_empty_or_cooking()
     {
         var filled = Stocked();
 
         filled.Pot.Add(S(8, Rice, owner: Workbench));
 
-        var shown = Station(filled, StationExtras.FromRecipeIds(null, 0, Array.Empty<int>()) with { ChainMax = 4 });
+        var shown = Station(filled, StationExtras.FromRecipeIds(null, 0, Array.Empty<int>()) with { ChainMax = 1 });
 
         Assert.True(shown.Is("cookingPage().getElementById('ch-chain')"));
         Assert.Contains("x1", shown.Text("cookingPage().getElementById('ch-chain').textContent"));
         Assert.False(shown.Is("cookingPage().getElementById('ch-chain-n') && cookingPage().getElementById('ch-chain-n').classList.contains('interactive-btn')"), "v1 middle is not clickable");
+
+        shown.Click("cookingPage().getElementById('ch-chain').querySelectorAll('button')[1]");
+
+        Assert.Equal("x1", shown.Text("cookingPage().getElementById('ch-chain-n').textContent"));
 
         var empty = Station(Stocked(), StationExtras.FromRecipeIds(null, 0, Array.Empty<int>()) with { ChainMax = 4 });
 
@@ -636,6 +640,27 @@ public class PageScriptTests
         var cooking = Station(cookingGame, StationExtras.FromRecipeIds(null, 0, Array.Empty<int>()) with { ChainMax = 4 }, isCooking: true);
 
         Assert.False(cooking.Is("cookingPage().getElementById('ch-chain')"));
+    }
+
+    [Fact]
+    public void The_chain_stepper_stays_drawn_when_chainMax_drops_to_one()
+    {
+        var game = Stocked();
+
+        game.Pot.Add(S(8, Rice, owner: Workbench));
+
+        var extras = StationExtras.FromRecipeIds(null, 0, Array.Empty<int>()) with { ChainMax = 4 };
+        var page = Station(game, extras);
+
+        Assert.True(page.Is("cookingPage().getElementById('ch-chain')"));
+
+        var kitchen = game.Kitchen();
+
+        page.Cooking(CookView.Overlay(kitchen, kitchen.Stove!, isShowingOdds: true, extras with { ChainMax = 1 }));
+        page.Poll();
+
+        Assert.True(page.Is("cookingPage().getElementById('ch-chain')"));
+        Assert.Equal("x1", page.Text("cookingPage().getElementById('ch-chain-n').textContent"));
     }
 
     [Fact]

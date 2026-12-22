@@ -1235,12 +1235,12 @@
     return hours > 0 ? say('hm', hours, minutes % 60) : say('mins', minutes);
   }
 
-  // #cookBtn 旁的连做次数器：− xN +。v1 中间不可点。不要用 pageButton（会带 __chPress）。
+  // #cookBtn 旁的连做次数器：− xN +。锅非空、未烹饪、非火锅就画，chainMax 为 1 也留着，免得加减食材时按钮行抖动。v1 中间不可点。不要用 pageButton（会带 __chPress）。
   function drawChain(doc) {
     var actions = heldPart(doc, '__chActions', '.action-buttons');
     var cook = doc.getElementById('cookBtn');
     var stove = overlay.stove;
-    var isShown = (overlay.chainMax || 0) >= 2 && !overlay.cooking && !overlay.potEmpty && stove && !stove.hotPot;
+    var isShown = !overlay.cooking && !overlay.potEmpty && stove && !stove.hotPot;
 
     syncChainN(isShown);
     keepDrawn(doc, 'ch-chain', isShown + ':' + catVersion + ':' + (overlay.chainMax || 0) + ':' + station.chainN, actions, cook && cook.nextSibling, isShown && function () {

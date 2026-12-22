@@ -12,7 +12,7 @@ namespace CookingHub.Core;
 /// token, which counts up once per filled pot that should also start the stove (0 for none), its queued jobs, and the
 /// food set aside for every stove's queue (null when nothing is queued anywhere). CookSpeedup is how many times faster
 /// another mod (Machine Speed) makes the next cook than the game would, 1 for none. ChainMax is how many pots of the
-/// current pin can be cooked in a row; 1 means the stepper stays hidden.
+/// current pin can be cooked in a row; the stepper still shows at 1 so adding food does not jump the cook row.
 /// </summary>
 public sealed record StationExtras(int? Last, int Start, IReadOnlyList<QueueJob> Queue, Reservation? Reserved = null, float CookSpeedup = 1f, int ChainMax = 1)
 {
