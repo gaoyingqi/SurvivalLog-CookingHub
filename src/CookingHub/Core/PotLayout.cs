@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace CookingHub.Core;
 
-/// <summary>What the picture menu says about the food in the open stove's pot.</summary>
+/// <summary>What the cooking screen says about the food in the open stove's pot.</summary>
 public static class PotLayout
 {
     /// <summary>The most other foods offered for one pot stack.</summary>

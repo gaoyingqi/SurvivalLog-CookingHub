@@ -11,9 +11,10 @@ namespace CookingHub.Core;
 /// What the session keeps for the open stove: the dish it last started (null when none this game start), the start
 /// token, which counts up once per filled pot that should also start the stove (0 for none), its queued dishes, and the
 /// food set aside for every stove's queue (null when nothing is queued anywhere). CookSpeedup is how many times faster
-/// another mod (Machine Speed) makes the next cook than the game would, 1 for none.
+/// another mod (Machine Speed) makes the next cook than the game would, 1 for none. Seasoner picks the seasonings Load
+/// adds, null while it adds none.
 /// </summary>
-public sealed record StationExtras(int? Last, int Start, IReadOnlyList<int> Queue, Reservation? Reserved = null, float CookSpeedup = 1f)
+public sealed record StationExtras(int? Last, int Start, IReadOnlyList<int> Queue, Reservation? Reserved = null, float CookSpeedup = 1f, Seasoner? Seasoner = null)
 {
     public static readonly StationExtras None = new(null, 0, Array.Empty<int>());
 
@@ -31,9 +32,9 @@ public static class CookView
     /// pantry and Repeat last, and the odds of each forecast line, keyed by recipe id so the page can check it
     /// is drawing on the lines C# read, with the nudges. The book lists only recipes the game itself shows, unless
     /// isShowingUnlearned asks for the rest too, each marked unlearned with the cooking level the tables show it at.
-    /// With isPictureMenu the picture menu's extras come too, under "layout"; without it the JSON is what it always was.
+    /// The cookers, the needs and the pot's layout come under "layout".
     /// </summary>
-    public static string Overlay(Kitchen kitchen, Stove stove, bool isShowingOdds, StationExtras? extras = null, bool isShowingUnlearned = false, bool isPictureMenu = false) => Json.Object(json =>
+    public static string Overlay(Kitchen kitchen, Stove stove, bool isShowingOdds, StationExtras? extras = null, bool isShowingUnlearned = false) => Json.Object(json =>
     {
         var advice = Advice.For(kitchen, stove);
         var station = extras ?? StationExtras.None;
@@ -49,7 +50,7 @@ public static class CookView
         WriteStation(json, kitchen, stove, station.SafeCookSpeedup);
         json.WriteStartArray("book");
 
-        foreach (var dish in Finder.ForStove(kitchen, stove, fresh, isShowingUnlearned)) WriteBookRow(json, kitchen, stove, fresh, dish, station.Reserved);
+        foreach (var dish in Finder.ForStove(kitchen, stove, fresh, isShowingUnlearned)) WriteBookRow(json, kitchen, stove, fresh, dish, station);
 
         json.WriteEndArray();
         json.WriteStartArray("pantry");
@@ -65,7 +66,7 @@ public static class CookView
         WriteIds(json, "queue", station.Queue);
         WriteQueueCovered(json, stove, station);
         json.WriteBoolean("queueFull", station.Queue.Count >= CookQueue.Limit);
-        json.WriteBoolean("addsDish", CookRun.KeepsPot(kitchen, stove, 1));
+        json.WriteBoolean("addsDish", CookRun.KeepsPot(kitchen, stove, 1, station.Seasoner != null));
         WriteIds(json, "ids", advice.Lines.Select(line => line.RecipeId));
         json.WriteStartArray("lines");
 
@@ -97,7 +98,7 @@ public static class CookView
 
         json.WriteEndArray();
 
-        if (isPictureMenu) WriteLayout(json, kitchen, stove);
+        WriteLayout(json, kitchen, stove);
     });
 
     /// <summary>The overlay when no cooking panel is open, so the page clears what it drew.</summary>
@@ -144,7 +145,7 @@ public static class CookView
     }
 
     /// <summary>
-    /// What the picture menu draws besides the book: the pot's slots and the levels where several dishes and the dish
+    /// What the cooking screen draws besides the dishes: the pot's slots and the levels where several dishes and the dish
     /// mode open up, the player's needs, whether the pot will cook a Struggle Meal, the food no forecast dish uses (it
     /// goes back to the bag), each pot stack with the other foods of its type the player could put in instead, and the
     /// listed recipes this stove can't cook with the cookers that can.
@@ -172,7 +173,8 @@ public static class CookView
         json.WriteEndArray();
         json.WriteStartArray("others");
 
-        foreach (var (recipe, cookers) in Finder.ForOtherStoves(kitchen, stove))
+        // A hot pot's screen lists no dishes.
+        foreach (var (recipe, cookers) in stove.IsHotPot ? System.Array.Empty<(Recipe, IReadOnlyList<string>)>() : Finder.ForOtherStoves(kitchen, stove))
         {
             json.WriteStartObject();
             json.WriteNumber("id", recipe.Id);
@@ -205,12 +207,13 @@ public static class CookView
 
     /// <summary>
     /// One recipe book row: whether the player's food covers it, where that food is, what is missing, the soonest any
-    /// of it spoils, and the odds of cooking it fresh on this stove (null while locked).
+    /// of it spoils, and the odds of cooking it fresh on this stove with the seasonings Load adds (null while locked).
     /// </summary>
-    private static void WriteBookRow(Utf8JsonWriter json, Kitchen kitchen, Stove stove, FreshFood fresh, Dish dish, Reservation? reserved)
+    private static void WriteBookRow(Utf8JsonWriter json, Kitchen kitchen, Stove stove, FreshFood fresh, Dish dish, StationExtras station)
     {
         var (soonest, places) = Spread(fresh, dish);
-        var odds = dish.State == Readiness.Locked ? null : Finder.PlainOdds(kitchen, dish.Recipe, stove.QualityBonus);
+        var reserved = station.Reserved;
+        var odds = OddsOf(kitchen, stove, dish, station.Seasoner);
 
         json.WriteStartObject();
         json.WriteNumber("id", dish.Recipe.Id);
@@ -250,6 +253,13 @@ public static class CookView
 
         json.WriteEndObject();
     }
+
+    private static Odds? OddsOf(Kitchen kitchen, Stove stove, Dish dish, Seasoner? seasoner) => dish.State switch
+    {
+        Readiness.Locked => null,
+        Readiness.Ready when seasoner != null => seasoner.OddsOf(dish.Recipe),
+        _ => Finder.PlainOdds(kitchen, dish.Recipe, stove.QualityBonus),
+    };
 
     /// <summary>
     /// Where the fresh food a dish could draw on is kept, in order, and the soonest any of it spoils: one pass over each
@@ -384,11 +394,11 @@ public static class CookView
 /// </summary>
 public static class CatalogView
 {
-    /// <param name="isPictureMenu">
-    /// Each recipe also lists the items it names ("uses") and the food types it asks for ("tags"), which the picture
-    /// menu shows as type icons and filters by. A recipe that asks for food types is a mix ("mix").
-    /// </param>
-    public static string Write(Cookbook book, bool isPictureMenu = false) => Json.Object(json =>
+    /// <summary>
+    /// Each recipe also lists the items it names ("uses") and the food types it asks for ("tags"), which the screen
+    /// shows as type icons and filters by. A recipe that asks for food types is a mix ("mix").
+    /// </summary>
+    public static string Write(Cookbook book) => Json.Object(json =>
     {
         json.WriteStartArray("types");
 
@@ -437,13 +447,9 @@ public static class CatalogView
             json.WriteString("name", recipe.Name);
             json.WriteString("icon", DishIcon(book, recipe));
             json.WriteNumber("dish", NamedDish(recipe));
-
-            if (isPictureMenu)
-            {
-                WriteDistinct(json, "uses", recipe.Specific);
-                WriteDistinct(json, "tags", recipe.Tags);
-                json.WriteBoolean("mix", !recipe.IsExact && recipe.Tags.Count > 0);
-            }
+            WriteDistinct(json, "uses", recipe.Specific);
+            WriteDistinct(json, "tags", recipe.Tags);
+            json.WriteBoolean("mix", !recipe.IsExact && recipe.Tags.Count > 0);
 
             json.WriteEndObject();
         }

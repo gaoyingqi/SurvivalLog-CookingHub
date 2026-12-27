@@ -300,6 +300,11 @@
       "zh": "品质",
       "text": "品質"
     },
+    "CookingHub.Texts.Page.sSpoil": {
+      "en": "Spoils first",
+      "zh": "最快变质",
+      "text": "傷みが早い順"
+    },
     "CookingHub.Texts.Page.anyType": {
       "en": "any {0}",
       "zh": "任意{0}",
@@ -400,25 +405,10 @@
       "zh": "完美约 +{0}",
       "text": "完璧の確率 約+{0}"
     },
-    "CookingHub.Texts.Page.tabBook": {
-      "en": "Recipe Book",
-      "zh": "菜谱",
-      "text": "レシピブック"
-    },
-    "CookingHub.Texts.Page.tabNow": {
-      "en": "Cook now",
-      "zh": "现在能做",
-      "text": "今作れる"
-    },
     "CookingHub.Texts.Page.searchFood": {
       "en": "Search dishes or food",
       "zh": "搜索菜品或食材",
       "text": "料理や食材を検索"
-    },
-    "CookingHub.Texts.Page.fCanLoad": {
-      "en": "Can load",
-      "zh": "可以放入",
-      "text": "入れられる"
     },
     "CookingHub.Texts.Page.fNew": {
       "en": "New",
@@ -445,11 +435,6 @@
       "zh": "移除",
       "text": "外す"
     },
-    "CookingHub.Texts.Page.tabQueue": {
-      "en": "Queued",
-      "zh": "队列",
-      "text": "キュー"
-    },
     "CookingHub.Texts.Page.waiting": {
       "en": "waiting",
       "zh": "等待中",
@@ -460,45 +445,10 @@
       "zh": "食材不足",
       "text": "食材不足"
     },
-    "CookingHub.Texts.Page.queueNote": {
-      "en": "This stove cooks these in order once you take its finished dishes out. Each dish's ingredients are reserved, so Load and other stoves won't use them. A dish that's short of food waits while the next one cooks.",
-      "zh": "取走这个灶具里做好的菜后，它会按顺序做这些菜。每道菜的食材都已留好，「放入」和其他灶具不会用掉。食材不够的菜会等着，先做下一道。",
-      "text": "できた料理を取り出すと、このコンロが順番に作ります。それぞれの食材は取ってあるので、「セット」やほかのコンロには使われません。食材が足りない料理は待ち、次の料理を先に作ります。"
-    },
-    "CookingHub.Texts.Page.queueNone": {
-      "en": "Nothing is queued for this stove. Press Queue on a dish to add it. If the stove is empty and not cooking, it starts right away.",
-      "zh": "这个灶具没有排队的菜。点击菜品的「排队」即可加入。灶具空着又没在烹饪时，会马上开始做。",
-      "text": "このコンロのキューは空です。料理の「キューへ」を押すと追加されます。コンロが空で料理中でなければ、すぐに始まります。"
-    },
     "CookingHub.Texts.Page.spoiledWord": {
       "en": "spoiled",
       "zh": "已变质",
       "text": "傷んでいる"
-    },
-    "CookingHub.Texts.Page.nowNote": {
-      "en": "Made from your bag and every storage. Dishes whose food spoils soonest come first.",
-      "zh": "用背包和所有储物里的食材。食材最快变质的菜排在前面。",
-      "text": "バッグとすべての収納の食材で作れる料理です。早く傷む食材を使う料理から並びます。"
-    },
-    "CookingHub.Texts.Page.nowNone": {
-      "en": "Your food can't make anything on this stove right now.",
-      "zh": "你现在的食材在这个灶具上什么都做不了。",
-      "text": "今ある食材では、このコンロで作れる物がありません。"
-    },
-    "CookingHub.Texts.Page.tabUnlearned": {
-      "en": "Not learned",
-      "zh": "未学会",
-      "text": "未習得"
-    },
-    "CookingHub.Texts.Page.unlearnedNote": {
-      "en": "Recipes this stove can cook that your recipe book does not show yet. Cooking one teaches it.",
-      "zh": "这个灶具能做、但菜谱里还没显示的菜。做过一次就会学会。",
-      "text": "このコンロで作れて、レシピブックにまだないレシピです。一度作ると覚えます。"
-    },
-    "CookingHub.Texts.Page.unlearnedNone": {
-      "en": "This stove has no recipes left to learn.",
-      "zh": "这个灶具没有要学的菜谱了。",
-      "text": "このコンロで覚えるレシピはもうありません。"
     },
     "CookingHub.Texts.Page.unlearnedChip": {
       "en": "not learned",
@@ -713,6 +663,11 @@
       "zh": "设为 true 时，「放入」和「重做上一道」会优先使用快变质的食材。设为 false 时，优先使用最新鲜的食材。",
       "text": "trueなら、食材の投入と前回の料理のくり返しで、早く傷む食材から鍋に入れます。falseなら、一番新鮮な食材から使います。"
     },
+    "CookingHub.config.General.UseSeasonings": {
+      "en": "When true, Load, Repeat last and queued dishes also put in the seasonings you have, closest to spoiling first, until the pot is full or one more wouldn't raise the quality. A seasoning that would turn the pot into a different dish is skipped, and so is one a queued dish needs. When false, only the dish's own ingredients go in.",
+      "zh": "设为 true 时，「放入」「重做上一道」和排队的菜会自动加入你有的调味料，快变质的先用，直到锅满或再加也不能提高品质。会让锅里变成另一道菜的调味料不会加，排队的菜要用的也不会加。设为 false 时，只放这道菜本身的食材。",
+      "text": "true にすると、投入、前回の料理のくり返し、予約した料理で、手持ちの調味料も自動で入ります。傷みやすいものから順に、鍋がいっぱいになるか、これ以上入れても品質が上がらなくなるまで入れます。別の料理に変わってしまう調味料と、予約した料理に必要な調味料は入れません。false にすると、料理の材料だけを入れます。"
+    },
     "CookingHub.config.General.ShowOdds": {
       "en": "When true, the cooking screen shows the chance of each quality under every dish it says the pot will make, with the reasons and what would raise it.",
       "zh": "设为 true 时，烹饪界面会在锅里将做出的每道菜下方显示各品质的概率、原因，以及怎样提高。",
@@ -724,19 +679,14 @@
       "text": "trueなら、できた料理をコンロから出して、タグの合う家の収納に移します。Storage Hubが物をしまう方法と同じです。タグの合う収納に入らなければ、同じ料理がすでにある収納に入れます。どの収納にも空きがなければ、料理はコンロに残ります。"
     },
     "CookingHub.config.General.ShowUnlearnedRecipes": {
-      "en": "When true, the cooking screen gets a Not learned tab listing the recipes this stove can cook that the recipe book does not show yet, with the food you have for each. When false, only the recipes the game shows are listed.",
-      "zh": "设为 true 时，烹饪界面会多一个「未学会」标签页，列出这个灶具能做、但菜谱里还没显示的菜，以及你有的食材。设为 false 时，只列出游戏显示的菜谱。",
-      "text": "trueなら、料理画面に「未習得」タブが付きます。このコンロで作れて、レシピブックにまだないレシピと、それぞれに使う手持ちの食材が並びます。falseなら、ゲームが表示するレシピだけが並びます。"
+      "en": "When true, the cooking screen also lists the recipes this stove can cook that the recipe book does not show yet, at the end of the dishes, with the food you have for each. When false, only the recipes the game shows are listed.",
+      "zh": "设为 true 时，烹饪界面会在菜品最后列出这个灶具能做、但菜谱里还没显示的菜，以及你有的食材。设为 false 时，只列出游戏显示的菜谱。",
+      "text": "trueなら、このコンロで作れて、レシピブックにまだないレシピも、料理の最後に並びます。それぞれに使う手持ちの食材も出ます。falseなら、ゲームが表示するレシピだけが並びます。"
     },
     "CookingHub.config.Interface.UiScale": {
-      "en": "The size of Cooking Hub's tabs and recipe book on the cooking screen, in percent, from 75 to 200. At 0 they use the UI size set in Exiled's Toolkit (its UiScale). If the cooking screen wouldn't fit in the window at this size, the book shrinks until it does.",
-      "zh": "烹饪界面上 Cooking Hub 的标签页和菜谱的大小（百分比），范围 75 到 200。设为 0 时跟随 Exiled's Toolkit 的界面大小（它的 UiScale）。按这个大小烹饪界面放不进窗口时，菜谱会缩小到刚好放得下。",
-      "text": "料理画面にあるCooking Hubのタブとレシピブックの大きさです。パーセントで、75から200まで。0ならExiled's ToolkitのUIサイズ（UiScale）を使います。この大きさで料理画面がウィンドウに収まらない場合は、収まるまでブックが小さくなります。"
-    },
-    "CookingHub.config.Screen.NewLayout": {
-      "en": "When true, the cooking screen shows Cooking Hub's picture menu: a card with a big picture for every dish, filters, and tabs for the chosen dish, the pot and your pantry. When false, the cooking screen looks the way it always has.",
-      "zh": "设为 true 时，烹饪界面会显示 Cooking Hub 的图片菜单：每道菜一张大图卡片，可以筛选，旁边的标签页显示所选菜品、锅和食材库存。设为 false 时，烹饪界面保持原样。",
-      "text": "trueにすると、料理画面にCooking Hubの写真メニューが出ます。料理ごとに大きな写真のカードがあり、絞り込みもできます。横のタブで、選んだ料理、鍋、食材を見られます。falseなら料理画面はいつものままです。"
+      "en": "The size of Cooking Hub's screen, in percent, from 75 to 200. At 0 it uses the UI size set in Exiled's Toolkit (its UiScale). If the cooking screen wouldn't fit in the window at this size, it shrinks until it does.",
+      "zh": "Cooking Hub 烹饪界面的大小（百分比），范围 75 到 200。设为 0 时跟随 Exiled's Toolkit 的界面大小（它的 UiScale）。按这个大小烹饪界面放不进窗口时，会缩小到刚好放得下。",
+      "text": "Cooking Hubの料理画面の大きさです。パーセントで、75から200まで。0ならExiled's ToolkitのUIサイズ（UiScale）を使います。この大きさで料理画面がウィンドウに収まらない場合は、収まるまで小さくなります。"
     }
   }
 }

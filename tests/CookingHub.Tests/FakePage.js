@@ -772,7 +772,7 @@ function hudButton() {
 // stopped it still all hear it.
 function dispatch(target, type, extra) {
   var isStopped = false;
-  var event = { type: type, target: target, relatedTarget: null, stopPropagation: function () { isStopped = true; } };
+  var event = { type: type, target: target, relatedTarget: null, stopPropagation: function () { isStopped = true; }, preventDefault: function () {} };
   var doc = documentOf(target);
   var hear = function (listeners) { (listeners || []).slice().forEach(function (listener) { listener(event); }); };
 

@@ -27,7 +27,8 @@ public sealed record QueueTurn(long StoveId, QueueStep Step, IReadOnlyList<int> 
 /// Cooks each stove's queue once its last dishes are cleared out: an idle home stove with an empty pot gets the first
 /// queued dish whose food is set aside (Reservation), filled with that food, and is started. Once the cook's level lets
 /// one pot cook several dishes, every later queued dish whose food still fits goes in too, so the pot cooks as many as
-/// it holds. A dish short of food stays queued and the next one is tried.
+/// it holds. A dish short of food stays queued and the next one is tried. Seasonings no queued dish needs fill the slots
+/// left over when they make the dishes better (Seasoner).
 /// </summary>
 public static class QueueCook
 {
@@ -35,7 +36,7 @@ public static class QueueCook
     /// One turn for each of the given idle stoves that has dishes queued. Each stove cooks only food set aside for its own
     /// queued dish, so no stove takes what another stove's queue is waiting on.
     /// </summary>
-    public static IReadOnlyList<QueueTurn> Run(ICookGame game, IReadOnlyList<IdleStove> idleStoves, CookQueue queue, bool isSpoilingFirst, bool isChinese)
+    public static IReadOnlyList<QueueTurn> Run(ICookGame game, IReadOnlyList<IdleStove> idleStoves, CookQueue queue, bool isSpoilingFirst, bool isChinese, bool isSeasoning = false)
     {
         var turns = new List<QueueTurn>();
 
@@ -46,7 +47,7 @@ public static class QueueCook
             // Each fill uses up food, so the next stove plans from a fresh read, without the dish just cooked.
             if (game.Read() is not CookRead.Ready { Kitchen: var kitchen }) break;
 
-            var turn = Turn(game, kitchen, idle, queue, isSpoilingFirst, isChinese);
+            var turn = Turn(game, kitchen, idle, queue, isSpoilingFirst, isChinese, isSeasoning);
 
             foreach (var cooked in turn.RecipeIds) queue = queue.Remove(turn.StoveId, cooked);
 
@@ -101,7 +102,7 @@ public static class QueueCook
         return new[] { recipe.Id }.Concat(siblings.Select(other => other.Id)).ToList();
     }
 
-    private static QueueTurn Turn(ICookGame game, Kitchen kitchen, IdleStove idle, CookQueue queue, bool isSpoilingFirst, bool isChinese)
+    private static QueueTurn Turn(ICookGame game, Kitchen kitchen, IdleStove idle, CookQueue queue, bool isSpoilingFirst, bool isChinese, bool isSeasoning)
     {
         var stove = idle.Stove;
 
@@ -111,6 +112,7 @@ public static class QueueCook
         if (dishes.Count == 0) return Wait(stove, Texts.QueueShort.Say(isChinese, stove.Name));
 
         var loaded = new List<Recipe>();
+        var takesIn = new List<Take>();
 
         foreach (var (recipe, takes) in dishes)
         {
@@ -125,6 +127,14 @@ public static class QueueCook
             }
 
             loaded.Add(recipe);
+            takesIn.AddRange(takes);
+        }
+
+        if (isSeasoning && loaded.Count == dishes.Count)
+        {
+            var left = Reservation.Of(kitchen, queue, isSpoilingFirst, stove.SlotsByUnit).Left;
+
+            CookRun.MoveIn(game, new Seasoner(left, stove, isSpoilingFirst).Pick(loaded, stove.Pot, takesIn), stove.WorkbenchId);
         }
 
         var ids = loaded.Select(recipe => recipe.Id).ToList();

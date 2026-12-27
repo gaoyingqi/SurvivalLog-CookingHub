@@ -5,7 +5,7 @@ using static CookingHub.Tests.FakeGame;
 
 namespace CookingHub.Tests;
 
-/// <summary>What C# works out for the picture menu: the overlay's layout, the catalog's extras, the pot and the swap.</summary>
+/// <summary>What C# works out for the cooking screen's menu: the overlay's layout, the catalog's extras, the pot and the swap.</summary>
 public class MenuDataTests
 {
     private static Stove StoveOf(Kitchen kitchen) => kitchen.Stove ?? throw new InvalidOperationException();
@@ -13,25 +13,9 @@ public class MenuDataTests
     private static List<long> InPot(FakeGame game) => game.Pot.Select(stack => stack.InstanceId).OrderBy(id => id).ToList();
 
     [Fact]
-    public void Without_the_setting_the_overlay_and_the_catalog_are_what_they_were()
+    public void The_catalog_names_what_each_recipe_uses_and_which_are_mixes()
     {
-        var kitchen = new FakeGame().Kitchen();
-
-        using var overlay = JsonDocument.Parse(CookView.Overlay(kitchen, StoveOf(kitchen), isShowingOdds: true));
         using var catalog = JsonDocument.Parse(CatalogView.Write(Book));
-
-        Assert.False(overlay.RootElement.TryGetProperty("layout", out _));
-        Assert.All(catalog.RootElement.GetProperty("recipes").EnumerateArray(), recipe =>
-        {
-            Assert.False(recipe.TryGetProperty("uses", out _));
-            Assert.False(recipe.TryGetProperty("mix", out _));
-        });
-    }
-
-    [Fact]
-    public void With_the_setting_the_catalog_names_what_each_recipe_uses_and_which_are_mixes()
-    {
-        using var catalog = JsonDocument.Parse(CatalogView.Write(Book, isPictureMenu: true));
         var recipes = catalog.RootElement.GetProperty("recipes").EnumerateArray().ToDictionary(recipe => recipe.GetProperty("id").GetInt32());
 
         Assert.Equal(new[] { Rice, Pork }, recipes[PorkRice].GetProperty("uses").EnumerateArray().Select(id => id.GetInt32()));
@@ -41,12 +25,12 @@ public class MenuDataTests
     }
 
     [Fact]
-    public void With_the_setting_the_overlay_carries_the_pot_rules_and_the_players_needs()
+    public void The_overlay_carries_the_pot_rules_and_the_players_needs()
     {
         var game = new FakeGame { Stock = { S(1, Rice), S(2, Wheat) }, Pot = { S(55, Rice, owner: Workbench) } };
         var kitchen = game.Kitchen() with { Stats = new PlayerStats(new[] { 1, 2, 3, 4, 5 }, new[] { 10, 20, 30, 40, 50 }) };
 
-        using var overlay = JsonDocument.Parse(CookView.Overlay(kitchen, StoveOf(kitchen), isShowingOdds: true, isPictureMenu: true));
+        using var overlay = JsonDocument.Parse(CookView.Overlay(kitchen, StoveOf(kitchen), isShowingOdds: true));
         var layout = overlay.RootElement.GetProperty("layout");
 
         Assert.Equal(game.MaxFood, layout.GetProperty("slots").GetInt32());
@@ -67,7 +51,7 @@ public class MenuDataTests
     {
         var kitchen = new FakeGame().Kitchen();
 
-        using var overlay = JsonDocument.Parse(CookView.Overlay(kitchen, StoveOf(kitchen), isShowingOdds: true, isPictureMenu: true));
+        using var overlay = JsonDocument.Parse(CookView.Overlay(kitchen, StoveOf(kitchen), isShowingOdds: true));
 
         Assert.Equal(JsonValueKind.Null, overlay.RootElement.GetProperty("layout").GetProperty("stats").ValueKind);
     }

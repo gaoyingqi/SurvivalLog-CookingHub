@@ -441,4 +441,34 @@ public class CookRunTests
         Assert.False(pressed.IsDone);
         Assert.Empty(game.Pot);
     }
+
+    [Fact]
+    public void Filling_up_adds_the_dish_until_no_slot_is_left_for_another()
+    {
+        var game = new FakeGame { Level = Kitchen.ShippedMultiPotLevel, MaxFood = 5, Stock = { S(1, Rice), S(2, Rice), S(3, Rice), S(4, Pork), S(5, Pork), S(6, Pork) } };
+
+        Assert.True(CookRun.FillUp(game, PorkRice, true, false, CookQueue.Empty, false).IsDone);
+        Assert.Equal(4, game.Pot.Count);
+        Assert.Equal(2, game.Pot.Count(stack => stack.ItemId == Rice));
+        Assert.Equal(2, game.Pot.Count(stack => stack.ItemId == Pork));
+    }
+
+    [Fact]
+    public void Filling_up_stops_when_the_food_runs_out_and_still_says_the_pot_is_filled()
+    {
+        var game = new FakeGame { Level = Kitchen.ShippedMultiPotLevel, MaxFood = 8, Stock = { S(1, Rice), S(2, Rice), S(3, Pork) } };
+        var pressed = CookRun.FillUp(game, PorkRice, true, false, CookQueue.Empty, false);
+
+        Assert.True(pressed.IsDone, pressed.Message);
+        Assert.Equal(2, game.Pot.Count);
+    }
+
+    [Fact]
+    public void Filling_up_loads_one_dish_below_the_level_where_a_pot_makes_several()
+    {
+        var game = new FakeGame { Level = Kitchen.ShippedMultiPotLevel - 1, MaxFood = 8, Stock = { S(1, Rice), S(2, Rice), S(3, Pork), S(4, Pork) } };
+
+        Assert.True(CookRun.FillUp(game, PorkRice, true, false, CookQueue.Empty, false).IsDone);
+        Assert.Equal(2, game.Pot.Count);
+    }
 }

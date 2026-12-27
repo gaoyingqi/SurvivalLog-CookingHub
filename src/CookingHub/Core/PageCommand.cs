@@ -24,6 +24,9 @@ public abstract record PageCommand
     /// <summary>Fill the open stove's empty pot with what the recipe needs.</summary>
     public sealed record Fill(int RecipeId) : PageCommand;
 
+    /// <summary>Put the recipe in the open stove's pot again and again until it is full or the food runs out.</summary>
+    public sealed record FillUp(int RecipeId) : PageCommand;
+
     /// <summary>Add one fresh stack of a food (a seasoning, or a pantry pick) to the open stove's pot.</summary>
     public sealed record Add(int ItemId) : PageCommand;
 
@@ -66,6 +69,7 @@ public abstract record PageCommand
             ("noscript", 1) => new NoScript(),
             ("focus", 2) when IsSwitch(parts[1]) => new Focus(parts[1] == "1"),
             ("fill", 2) when TryId(parts[1], out var recipeId) => new Fill(recipeId),
+            ("fillup", 2) when TryId(parts[1], out var recipeId) => new FillUp(recipeId),
             ("add" or "season", 2) when TryId(parts[1], out var itemId) => new Add(itemId),
             ("repeat", 1) => new Repeat(),
             ("queue", 2) when TryId(parts[1], out var recipeId) => new Queue(recipeId),

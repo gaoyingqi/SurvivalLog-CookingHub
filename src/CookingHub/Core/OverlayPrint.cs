@@ -12,7 +12,7 @@ namespace CookingHub.Core;
 /// </summary>
 public static class OverlayPrint
 {
-    public static ulong Of(Kitchen kitchen, bool isShowingOdds, bool isSpoilingFirst, CookQueue queue, int? last, int startToken, bool isShowingUnlearned = false, float cookSpeedup = 1f, bool isPictureMenu = false)
+    public static ulong Of(Kitchen kitchen, bool isShowingOdds, bool isSpoilingFirst, CookQueue queue, int? last, int startToken, bool isShowingUnlearned = false, float cookSpeedup = 1f, bool isSeasoning = false)
     {
         var print = new Print();
 
@@ -30,7 +30,7 @@ public static class OverlayPrint
         print.Add(startToken);
         print.Add(BitConverter.SingleToInt32Bits(cookSpeedup));
         print.AddQueue(queue);
-        print.Add(isPictureMenu ? 1 : 0);
+        print.Add(isSeasoning ? 1 : 0);
         print.Add(kitchen.PickDishLevel);
         print.Add(kitchen.Cookers == null ? -1 : RuntimeHelpers.GetHashCode(kitchen.Cookers));
         print.AddStats(kitchen.Stats);

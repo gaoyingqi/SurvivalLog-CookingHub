@@ -10,6 +10,7 @@ public class ParseTests
     public void The_page_presses_parse_to_their_commands()
     {
         Assert.Equal(new PageCommand.Fill(12), PageCommand.Parse("slmod|cookinghub|fill|12"));
+        Assert.Equal(new PageCommand.FillUp(3), PageCommand.Parse("slmod|cookinghub|fillup|3"));
         Assert.Equal(new PageCommand.Add(30), PageCommand.Parse("slmod|cookinghub|add|30"));
         Assert.Equal(new PageCommand.Add(30), PageCommand.Parse("slmod|cookinghub|season|30"));
         Assert.Equal(new PageCommand.Repeat(), PageCommand.Parse("slmod|cookinghub|repeat"));

@@ -1,16 +1,33 @@
 # Changelog
 
+## 0.10.2
+
+- A dish with more than one recipe now shows all of them on the Dish tab. Pick the one you want, and Load and Queue use it.
+- Right click Load to put in as many of a dish as the pot fits.
+- New sort: Spoils first, for dishes whose food goes bad soonest.
+- The odds, the reasons and the buttons that raise them have room on the Pot tab now, on small screens too.
+- Hovering a small icon now shows its name, and long dish names in the queue show in full.
+- Fixed buttons and labels that were cut off in French, Russian, Japanese, Korean and Chinese.
+
+## 0.10.1
+
+- Load, Repeat last and queued dishes now put in the seasonings you have too, closest to spoiling first, until the pot is full or one more wouldn't raise the quality. A seasoning that would turn the pot into a different dish is skipped, and so is one a queued dish needs. New setting `[General] UseSeasonings`, on by default.
+- Loading a second dish into a pot now takes out seasonings no dish needs when it needs their slots.
+- The odds on each dish now count the seasonings Load would add, and the ones a recipe asks for.
+- The button that adds a seasoning no longer offers one that would turn the pot into a different dish.
+- The hot pot has a new screen too. It shows your bag, the pot and what the pot will give you.
+
 ## 0.10.0
 
 - Made for Survival Log 1.2.25264.
-- New setting `[Screen] NewLayout`, off by default. Turn it on and the cooking screen becomes a picture menu: a big card for every dish the open stove can cook, with what it restores and how soon its food spoils. A mark in the corner shows if you can cook it, are one thing short, are missing food, or haven't unlocked it. Pick a food type or Mixes, search, sort, and filter by Can cook, One thing missing, Missing food, Locked, Favorites, New or Not made. Each filter shows its count.
-- In the picture menu, dishes for other cookers sit in a folded list under the cards, and each names the cooker it needs.
-- In the picture menu, the Dish tab shows the chosen dish: its Perfect chance as a ring, all its odds, and your Satiety, Stamina, Morale, Fitness and Life as bars with what the dish adds. The Pot tab has the pot, the fuel and the Start button. Without Storage Hub's bag column there's a Pantry tab too.
-- In the picture menu, a strip along the bottom shows what's cooking with a Stop button, and the queue with a button to clear it.
-- In the picture menu, the pot warns you when nothing in it makes a dish, so it would cook a Struggle Meal, and names the food no dish uses, which goes back to your bag.
-- In the picture menu, clicking a food in the pot offers other food of the same type you have, and swaps it in with one click. Right click still takes it out.
-- With Storage Hub's bag column on, the picture menu shows it on the left, lights up the food the chosen dish needs, and picking an item there shows only the dishes that use it.
-- Turning `NewLayout` off puts the cooking screen back the way it was, even while it's open. A hot pot keeps the screen it has now.
+- New cooking screen: a big card for every dish the open stove can cook, with what it restores and how soon its food spoils. A mark in the corner shows if you can cook it, are one thing short, are missing food, or haven't unlocked it. It replaces the Recipe Book, Cook now, Queued and Not learned tabs.
+- Pick a food type or Mixes, search, sort, and filter by Can cook, One thing missing, Missing food, Locked, Favorites, New or Not made. Each filter shows its count.
+- Dishes for other cookers sit in a folded list under the cards, and each names the cooker it needs.
+- The Dish tab shows the chosen dish: its Perfect chance as a ring, all its odds, and your Satiety, Stamina, Morale, Fitness and Life as bars with what the dish adds. The Pot tab has the pot, the fuel and the Start Cooking button. Without Storage Hub's bag column there's a Pantry tab too.
+- A strip along the bottom shows what's cooking with a Stop button, and the queue with a button to clear it.
+- The Pot tab warns you when nothing in the pot makes a dish, so it would cook a Struggle Meal. It also names the food no dish uses, which goes back to your bag.
+- Click a food in the pot to see other food of the same type you have, and swap it in with one click. Right click still takes it out.
+- With Storage Hub's bag column on, your bag and storages show on the left, and the food the chosen dish needs lights up. Pick an item there to see only the dishes that use it.
 - With Kitchen Expanded, the cooking queue now starts dishes on a Professional Stove during a power outage when its fuel backup is on and it has fuel.
 - With Kitchen Expanded, Top up now fills a Professional Stove's fuel slots when its fuel backup is on.
 

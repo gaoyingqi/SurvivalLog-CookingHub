@@ -8,8 +8,8 @@ using GameCore.HotUpdate.Battle.Logic;
 namespace CookingHub.Adapters;
 
 /// <summary>
-/// What only the picture menu reads: the player's five needs, and every kind of furniture that cooks with the recipes
-/// it takes. Both are read only while the menu is on.
+/// What the screen shows beyond the food: the player's five needs, and every kind of furniture that cooks with the recipes
+/// it takes.
 /// </summary>
 internal sealed partial class GameCooking
 {
@@ -22,9 +22,6 @@ internal sealed partial class GameCooking
     private (IntPtr Config, bool IsChinese) _cookersKey;
     private IReadOnlyList<Cooker>? _cookers;
 
-    /// <summary>Set by the session while the picture menu is on.</summary>
-    public bool ReadsPictureMenu { get; set; }
-
     /// <summary>The level the game lets the player pick Mix or Individual at (Reducer_Web_Cooking.GetPickDishUnlockLevel).</summary>
     private int _pickDishLevel = Kitchen.ShippedPickDishLevel;
 
@@ -35,9 +32,9 @@ internal sealed partial class GameCooking
         _pickDishLevel = pickDish == null ? Kitchen.ShippedPickDishLevel : (int)pickDish.Params2;
     }
 
-    /// <summary>Adds what only the picture menu shows to a kitchen read; a kitchen as it was when the menu is off.</summary>
+    /// <summary>Adds the needs and the cookers to a kitchen read.</summary>
     private Kitchen WithMenu(Kitchen kitchen, ConfigManager config, LeadingRole role, bool isChinese) =>
-        ReadsPictureMenu ? kitchen with { Stats = StatsOf(role), Cookers = CookersOf(config, isChinese) } : kitchen;
+        kitchen with { Stats = StatsOf(role), Cookers = CookersOf(config, isChinese) };
 
     public PlayerStats? ReadStats()
     {

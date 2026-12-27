@@ -762,7 +762,26 @@ internal sealed partial class GameCooking : ICookGame, IKitchenWatch
     {
         var canCook = row.Category == FoodCategory && row.CanCook && row.CutProductId <= 0;
 
-        return canCook || outputs.Contains(row.ID) ? new Item(row.ID, ItemName(config, row), ItemIcon(row), row.SubCategory, row.Life, canCook, Gives(row)) : null;
+        return canCook || outputs.Contains(row.ID) ? new Item(row.ID, ItemName(config, row), ItemIcon(row), row.SubCategory, row.Life, canCook, Gives(row), canCook ? PriceRank(config, row) : 0) : null;
+    }
+
+    /// <summary>The setting names of each ranked food type's price limits (CookingTierResolver.ResolveIngredientTier).</summary>
+    private static readonly IReadOnlyDictionary<int, string> RankedTypes = new Dictionary<int, string>
+    {
+        [2] = "Meat", [3] = "Custard", [4] = "Fish", [5] = "Veg", [6] = "Fruit", [8] = "Seasoning", [11] = "Mushroom",
+    };
+
+    private static int PriceRank(ConfigManager config, Config_Item row)
+    {
+        if (!RankedTypes.TryGetValue(row.SubCategory, out var name)) return 0;
+
+        var high = config.TryGet_Config_GlobalSetting($"CookingTier_Price_{name}_High");
+        var middle = config.TryGet_Config_GlobalSetting($"CookingTier_Price_{name}_Mid_Low");
+
+        if (high == null || middle == null) return 0;
+        if (row.price >= high.Params2) return 3;
+
+        return row.price >= middle.Params2 ? 2 : 1;
     }
 
     private static Recipe RecipeOf(ConfigManager config, Config_CookingRecipe row)

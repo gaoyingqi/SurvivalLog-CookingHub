@@ -20,13 +20,56 @@ public readonly record struct Pressed(bool IsDone, string Message);
 /// </summary>
 public static class CookRun
 {
-    /// <summary>Fills the pot for the dish from food not set aside for the queue.</summary>
-    public static Pressed Fill(ICookGame game, int recipeId, bool isSpoilingFirst, bool isChinese, CookQueue? queue = null) => Reach(game, isChinese) switch
+    /// <summary>No pot has this many slots, so a fill up always ends.</summary>
+    private const int MostDishes = 12;
+
+    /// <summary>Fills the pot for the dish from food not set aside for the queue, with the seasonings that make it better when isSeasoning.</summary>
+    public static Pressed Fill(ICookGame game, int recipeId, bool isSpoilingFirst, bool isChinese, CookQueue? queue = null, bool isSeasoning = false) => Reach(game, isChinese) switch
     {
-        Reached.Open open => Fill(game, open.Kitchen, open.Stove, recipeId, isSpoilingFirst, isChinese, queue ?? CookQueue.Empty),
+        Reached.Open open => Fill(game, open.Kitchen, open.Stove, recipeId, isSpoilingFirst, isChinese, queue ?? CookQueue.Empty, isSeasoning),
         Reached.Refused refused => refused.Pressed,
         _ => throw new System.InvalidOperationException("unknown reach"),
     };
+
+    /// <summary>
+    /// Fills the pot for the recipe, then adds the dish again while a slot is free for it and there is food left. The
+    /// game works its forecast out later than the food moves, so the dishes in the pot are counted here.
+    /// </summary>
+    public static Pressed FillUp(ICookGame game, int recipeId, bool isSpoilingFirst, bool isChinese, CookQueue queue, bool isSeasoning)
+    {
+        if (Reach(game, isChinese) is not Reached.Open open || !open.Kitchen.Book.Recipes.TryGetValue(recipeId, out var recipe)) return Fill(game, recipeId, isSpoilingFirst, isChinese, queue, isSeasoning);
+
+        var takes = Plan(Reservation.Of(open.Kitchen, queue, isSpoilingFirst, open.Stove.SlotsByUnit).Left, recipe, isSpoilingFirst);
+        var isKept = takes != null && KeepsPot(open.Kitchen, open.Stove, Slots(open.Stove, takes), isSeasoning);
+        var dishes = isKept ? Seasoner.DishesIn(open.Kitchen.Book, open.Stove).ToList() : new List<Recipe>();
+        var pressed = Fill(game, open.Kitchen, open.Stove, recipeId, isSpoilingFirst, isChinese, queue, isSeasoning);
+
+        if (!open.Kitchen.IsMultiPot) return pressed;
+
+        for (var added = 1; pressed.IsDone && added < MostDishes; added++)
+        {
+            dishes.Add(recipe);
+
+            if (AddAgain(game, dishes, recipe, isSpoilingFirst, isChinese, queue, isSeasoning) is not { IsDone: true } next) break;
+
+            pressed = next;
+        }
+
+        return pressed;
+    }
+
+    /// <summary>One more of the dish beside the dishes the pot already holds, or null when it has no room or food for it.</summary>
+    private static Pressed? AddAgain(ICookGame game, IReadOnlyList<Recipe> dishes, Recipe recipe, bool isSpoilingFirst, bool isChinese, CookQueue queue, bool isSeasoning)
+    {
+        if (Reach(game, isChinese) is not Reached.Open { Stove: var stove } open) return null;
+
+        var takes = Plan(Reservation.Of(open.Kitchen, queue, isSpoilingFirst, stove.SlotsByUnit).Left, recipe, isSpoilingFirst);
+        var room = stove.Room + (isSeasoning ? Seasoner.Spare(open.Kitchen.Book, dishes, stove.Pot).Count : 0);
+
+        if (takes == null || room < Slots(stove, takes)) return null;
+
+        return AddBeside(game, open.Kitchen, stove, dishes, recipe, isSpoilingFirst, isChinese, queue, isSeasoning);
+    }
 
     /// <summary>Puts one unit of a food in the pot, off the fresh stack closest to spoiling, from wherever it is kept.</summary>
     public static Pressed Add(ICookGame game, int itemId, bool isChinese) => Reach(game, isChinese) switch
@@ -37,9 +80,9 @@ public static class CookRun
     };
 
     /// <summary>Fills the empty pot for the dish this stove last started.</summary>
-    public static Pressed Repeat(ICookGame game, LastCooked last, bool isSpoilingFirst, bool isChinese, CookQueue? queue = null) => Reach(game, isChinese) switch
+    public static Pressed Repeat(ICookGame game, LastCooked last, bool isSpoilingFirst, bool isChinese, CookQueue? queue = null, bool isSeasoning = false) => Reach(game, isChinese) switch
     {
-        Reached.Open { Stove: var stove } open when last.For(stove.FurnitureId) is { } recipeId => Fill(game, open.Kitchen, stove, recipeId, isSpoilingFirst, isChinese, queue ?? CookQueue.Empty),
+        Reached.Open { Stove: var stove } open when last.For(stove.FurnitureId) is { } recipeId => Fill(game, open.Kitchen, stove, recipeId, isSpoilingFirst, isChinese, queue ?? CookQueue.Empty, isSeasoning),
         Reached.Open => No(Texts.NoLast, isChinese),
         Reached.Refused refused => refused.Pressed,
         _ => throw new System.InvalidOperationException("unknown reach"),
@@ -78,66 +121,100 @@ public static class CookRun
     /// <summary>
     /// A pot that already holds food keeps it and takes the dish as one more when the pot can cook several dishes at
     /// once (KeepsPot); otherwise its food goes back where it came from first, and the pot is filled from what is left.
-    /// Food set aside for queued dishes is left alone.
+    /// Food set aside for queued dishes is left alone. Seasonings go in last, in the slots still free, and come out again
+    /// when the next dish needs the room.
     /// </summary>
-    private static Pressed Fill(ICookGame game, Kitchen kitchen, Stove stove, int recipeId, bool isSpoilingFirst, bool isChinese, CookQueue queue)
+    private static Pressed Fill(ICookGame game, Kitchen kitchen, Stove stove, int recipeId, bool isSpoilingFirst, bool isChinese, CookQueue queue, bool isSeasoning)
     {
         if (!kitchen.Book.Recipes.TryGetValue(recipeId, out var recipe)) return No(Texts.NoRecipe, isChinese);
         if (!stove.Takes(recipeId)) return new Pressed(false, Texts.StoveRefuses.Say(isChinese, recipe.Name));
 
-        var takes = Plan(Reservation.Of(kitchen, queue, isSpoilingFirst, stove.SlotsByUnit).Left, recipe, isSpoilingFirst);
+        var left = Reservation.Of(kitchen, queue, isSpoilingFirst, stove.SlotsByUnit).Left;
+        var takes = Plan(left, recipe, isSpoilingFirst);
 
         if (takes == null) return Short(kitchen, recipe, isSpoilingFirst, isChinese);
 
         var slots = Slots(stove, takes);
 
         if (slots > stove.MaxFood) return new Pressed(false, Texts.TooBig.Say(isChinese, recipe.Name, slots, stove.MaxFood));
-        if (stove.Pot.Count == 0) return Load(game, stove, recipe, takes, Texts.Filled, isChinese);
-        if (KeepsPot(kitchen, stove, slots)) return Load(game, stove, recipe, takes, Texts.AddedDish, isChinese);
+        if (stove.Pot.Count == 0) return Load(game, left, stove, System.Array.Empty<Recipe>(), recipe, takes, isSpoilingFirst, isChinese, isSeasoning);
+
+        if (KeepsPot(kitchen, stove, slots, isSeasoning))
+        {
+            return AddBeside(game, kitchen, stove, Seasoner.DishesIn(kitchen.Book, stove), recipe, isSpoilingFirst, isChinese, queue, isSeasoning);
+        }
+
         if (!EmptyPot(game, stove)) return No(Texts.EmptyRefused, isChinese);
 
         return Reach(game, isChinese) switch
         {
-            Reached.Open { Stove: { Pot: { Count: 0 } } } open => FillEmpty(game, open.Kitchen, open.Stove, recipe, isSpoilingFirst, isChinese, queue),
+            Reached.Open { Stove: { Pot: { Count: 0 } } } open => FillFrom(game, open.Kitchen, open.Stove, System.Array.Empty<Recipe>(), recipe, isSpoilingFirst, isChinese, queue, isSeasoning),
             Reached.Open => No(Texts.EmptyRefused, isChinese),
             Reached.Refused refused => refused.Pressed,
             _ => throw new System.InvalidOperationException("unknown reach"),
         };
     }
 
-    /// <summary>The fill after the pot was emptied: the food that came out may be what the dish now takes.</summary>
-    private static Pressed FillEmpty(ICookGame game, Kitchen kitchen, Stove stove, Recipe recipe, bool isSpoilingFirst, bool isChinese, CookQueue queue)
+    /// <summary>
+    /// Adds a dish to a pot that keeps its food. With isSeasoning, seasonings no dish in the pot asks for come out first, since they may
+    /// hold the slots the new dish needs or fit another recipe together with its food. The best ones go back in after it.
+    /// </summary>
+    private static Pressed AddBeside(ICookGame game, Kitchen kitchen, Stove stove, IReadOnlyList<Recipe> dishes, Recipe recipe, bool isSpoilingFirst, bool isChinese, CookQueue queue, bool isSeasoning)
     {
-        var takes = Plan(Reservation.Of(kitchen, queue, isSpoilingFirst, stove.SlotsByUnit).Left, recipe, isSpoilingFirst);
+        foreach (var stack in isSeasoning ? Seasoner.Spare(kitchen.Book, dishes, stove.Pot) : System.Array.Empty<Stack>())
+        {
+            if (!TakeOut(game, stove, stack)) return No(Texts.MoveRefused, isChinese);
+        }
+
+        return Reach(game, isChinese) switch
+        {
+            Reached.Open open => FillFrom(game, open.Kitchen, open.Stove, dishes, recipe, isSpoilingFirst, isChinese, queue, isSeasoning),
+            Reached.Refused refused => refused.Pressed,
+            _ => throw new System.InvalidOperationException("unknown reach"),
+        };
+    }
+
+    /// <summary>The fill after food came out of the pot: it may be what the dish now takes.</summary>
+    private static Pressed FillFrom(ICookGame game, Kitchen kitchen, Stove stove, IReadOnlyList<Recipe> beside, Recipe recipe, bool isSpoilingFirst, bool isChinese, CookQueue queue, bool isSeasoning)
+    {
+        var left = Reservation.Of(kitchen, queue, isSpoilingFirst, stove.SlotsByUnit).Left;
+        var takes = Plan(left, recipe, isSpoilingFirst);
 
         if (takes == null) return Short(kitchen, recipe, isSpoilingFirst, isChinese);
 
-        return Load(game, stove, recipe, takes, Texts.Filled, isChinese);
+        return Load(game, left, stove, beside, recipe, takes, isSpoilingFirst, isChinese, isSeasoning);
     }
 
     /// <summary>Why a fill found too little food: there is not enough at all, or the rest is set aside for queued dishes.</summary>
     private static Pressed Short(Kitchen kitchen, Recipe recipe, bool isSpoilingFirst, bool isChinese) =>
         new(false, (Plan(kitchen, recipe, isSpoilingFirst) == null ? Texts.NotEnough : Texts.SetAside).Say(isChinese, recipe.Name));
 
-    private static Pressed Load(ICookGame game, Stove stove, Recipe recipe, IReadOnlyList<Take> takes, Phrase done, bool isChinese)
+    /// <summary>
+    /// Moves the dish's food in, then the seasonings. A seasoning the game refuses doesn't spoil the fill: the dish is
+    /// in the pot either way. Beside is the dishes the pot already makes.
+    /// </summary>
+    private static Pressed Load(ICookGame game, Kitchen left, Stove stove, IReadOnlyList<Recipe> beside, Recipe recipe, IReadOnlyList<Take> takes, bool isSpoilingFirst, bool isChinese, bool isSeasoning)
     {
+        var seasonings = isSeasoning ? new Seasoner(left, stove, isSpoilingFirst).Pick(beside.Append(recipe).ToList(), stove.Pot, takes) : System.Array.Empty<Take>();
         var moved = MoveIn(game, takes, stove.WorkbenchId);
 
-        return moved == takes.Count
-            ? new Pressed(true, done.Say(isChinese, recipe.Name))
-            : new Pressed(moved > 0, Texts.MovedSome.Say(isChinese, moved, takes.Count));
+        if (moved < takes.Count) return new Pressed(moved > 0, Texts.MovedSome.Say(isChinese, moved, takes.Count));
+
+        MoveIn(game, seasonings, stove.WorkbenchId);
+
+        return new Pressed(true, (beside.Count == 0 ? Texts.Filled : Texts.AddedDish).Say(isChinese, recipe.Name));
     }
 
     /// <summary>
     /// True when the food already in the pot stays and the dish goes in beside it: the cook's level unlocks cooking
     /// several dishes in one pot, what is in it now forecasts real dishes (no dark food), and the free slots hold the
-    /// new dish's food.
+    /// new dish's food. With isSeasoning a slot held by a seasoning no dish asks for counts as free, since Load takes it out.
     /// </summary>
-    public static bool KeepsPot(Kitchen kitchen, Stove stove, int slots) =>
+    public static bool KeepsPot(Kitchen kitchen, Stove stove, int slots, bool isSeasoning = false) =>
         kitchen.IsMultiPot
         && stove.Forecasts.Count > 0
         && stove.Forecasts.All(forecast => forecast.RecipeId != Recipe.DarkFood)
-        && stove.Room >= slots;
+        && stove.Room + (isSeasoning ? Seasoner.Spare(kitchen.Book, Seasoner.DishesIn(kitchen.Book, stove), stove.Pot).Count : 0) >= slots;
 
     /// <summary>The pot slots a fill takes: a slot per unit when units never share one (or go in one use at a time), else a slot per stack.</summary>
     public static int Slots(Stove stove, IReadOnlyList<Take> takes) => takes.Sum(take => stove.SlotsByUnit || take.IsByUse ? take.Units : 1);
@@ -272,16 +349,20 @@ public static class CookRun
     /// than the want goes in whole, as it does when the player clicks the recipe in the game's panel. Spoiling first
     /// uses up what goes off soonest; otherwise the freshest goes first.
     /// </summary>
-    public static IReadOnlyList<Take>? Plan(Kitchen kitchen, Recipe recipe, bool isSpoilingFirst)
+    public static IReadOnlyList<Take>? Plan(Kitchen kitchen, Recipe recipe, bool isSpoilingFirst) => Plan(InOrder(kitchen, isSpoilingFirst), recipe);
+
+    /// <summary>The kitchen's fresh food in the order a fill uses it, to plan many recipes from one sort.</summary>
+    public static FreshFood InOrder(Kitchen kitchen, bool isSpoilingFirst) => new(kitchen.Book, Ordered(kitchen.Stock, isSpoilingFirst));
+
+    /// <summary>The plan from food already in order (InOrder).</summary>
+    public static IReadOnlyList<Take>? Plan(FreshFood inOrder, Recipe recipe)
     {
         var used = new HashSet<long>();
         var takes = new List<Take>();
-        var fresh = kitchen.Stock.Where(stack => !stack.IsSpoiled && stack.Count > 0).ToList();
 
         foreach (var (id, want) in Finder.Wants(recipe))
         {
-            var free = Finder.Matching(kitchen.Book, fresh, recipe.IsExact, id).Where(stack => !used.Contains(stack.InstanceId));
-            var cover = Cover(Ordered(free, isSpoilingFirst), want);
+            var cover = Cover(inOrder.Matching(recipe.IsExact, id).Where(stack => !used.Contains(stack.InstanceId)), want);
 
             if (cover == null) return null;
 

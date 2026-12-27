@@ -90,7 +90,11 @@ public static class Finder
 
     /// <summary>The odds of a dish cooked from fresh food on this stove with nothing added, or null when it has none.</summary>
     public static Odds? PlainOdds(Kitchen kitchen, Recipe recipe, int stoveBonus) =>
-        recipe.HasOdds ? Quality.For(kitchen.Book.Rules, kitchen.Level, recipe, new PotMix(false, 0, stoveBonus, kitchen.DifficultyQuality)) : null;
+        recipe.HasOdds ? Quality.For(kitchen.Book.Rules, kitchen.Level, recipe, new PotMix(false, OwnSeasonings(kitchen.Book, recipe), stoveBonus, kitchen.DifficultyQuality)) : null;
+
+    /// <summary>The seasonings the recipe itself asks for, which count toward its quality like any other.</summary>
+    private static int OwnSeasonings(Cookbook book, Recipe recipe) =>
+        (recipe.IsExact ? recipe.Specific.Select(book.TypeOf) : recipe.Tags).Count(type => type == QualityRules.SeasoningType);
 
     /// <summary>What a recipe wants, as item or type counts.</summary>
     public static IReadOnlyList<(int Id, int Want)> Wants(Recipe recipe) =>

@@ -56,18 +56,12 @@ public static class Advice
     public static Stack? FreshFor(Kitchen kitchen, int itemId) =>
         kitchen.Stock.Where(stack => stack.ItemId == itemId && !stack.IsSpoiled && stack.Count > 0).OrderBy(stack => stack.HoursLeft ?? double.MaxValue).FirstOrDefault();
 
-    /// <summary>A seasoning from the player's food that the pot lacks, the one closest to spoiling first, or null.</summary>
+    /// <summary>A seasoning from the player's food that the pot lacks, the one closest to spoiling first, or null. One that could turn the pot into another dish is skipped.</summary>
     public static int? SeasoningToAdd(Kitchen kitchen, Stove stove)
     {
         if (stove.Room == 0) return null;
 
-        var inPot = stove.Pot.Select(stack => stack.ItemId).ToHashSet();
-        var pick = kitchen.Stock
-            .Where(stack => !stack.IsSpoiled && stack.Count > 0 && !inPot.Contains(stack.ItemId) && kitchen.Book.TypeOf(stack.ItemId) == QualityRules.SeasoningType)
-            .OrderBy(stack => stack.HoursLeft ?? double.MaxValue)
-            .FirstOrDefault();
-
-        return pick?.ItemId;
+        return new Seasoner(kitchen, stove, isSpoilingFirst: true).NewKindFor(Seasoner.DishesIn(kitchen.Book, stove), stove.Pot);
     }
 
     private static Odds? OddsOf(Kitchen kitchen, int recipeId, PotMix mix) =>

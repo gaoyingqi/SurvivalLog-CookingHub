@@ -63,7 +63,7 @@ public static class CookWarmUp
         var queue = CookQueue.Empty.Add(StoveId, StirFry);
         var reserved = Reservation.Of(kitchen, queue, true, false);
         var delta = new OverlayDelta();
-        var first = delta.Next(CookView.Overlay(kitchen, stove, true, new StationExtras(PorkRice, 1, queue.For(StoveId), reserved)))!;
+        var first = delta.Next(CookView.Overlay(kitchen, stove, true, new StationExtras(PorkRice, 1, queue.For(StoveId), reserved, 1f, new Seasoner(reserved.Left, stove, true))))!;
 
         delta.Sent(first);
 

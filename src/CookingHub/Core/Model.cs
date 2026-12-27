@@ -9,8 +9,10 @@ public sealed record FoodType(int Id, string Name, string? Icon);
 /// <summary>
 /// An item a recipe uses or makes. Type is the food type (0 for a dish or a non-food); Life is shelf life in days, 0 for
 /// none. Gives is what eating it restores, the item row's ValueDisplay1-5: satiety, morale, stamina, health, vitality.
+/// PriceRank is where its price puts it among its type, 1 for cheap to 3 for pricey, 0 for a type the game does not rank
+/// (CookingTierResolver.ResolveIngredientTier).
 /// </summary>
-public sealed record Item(int Id, string Name, string? Icon, int Type, int Life, bool CanCook, IReadOnlyList<int>? Gives = null);
+public sealed record Item(int Id, string Name, string? Icon, int Type, int Life, bool CanCook, IReadOnlyList<int>? Gives = null, int PriceRank = 0);
 
 /// <summary>
 /// One row of Config_CookingRecipe. An exact recipe names its items (Specific); a tag recipe names food types (Tags).
@@ -145,8 +147,8 @@ public sealed record Stove(
 /// CookingMultiPot_UnlockLevel, 3 as shipped). DifficultyQuality is what the run's difficulty adds to every quality roll
 /// (DifficultyExtraParams.CookQualityDelta, 0 on Standard). PickDishLevel is the cooking level from which the player
 /// picks Mix or Individual (CookingPickDish_UnlockLevel, 4 as shipped). Stats are the player's hunger, mood, stamina,
-/// health and vitality, read only for the picture menu (null otherwise). Cookers are every kind of furniture that cooks,
-/// with the recipes each takes, read only for the picture menu (null otherwise).
+/// health and vitality, read only for the open cooking screen (null otherwise). Cookers are every kind of furniture that cooks,
+/// with the recipes each takes, read only for the open cooking screen (null otherwise).
 /// </summary>
 public sealed record Kitchen(
     Cookbook Book,

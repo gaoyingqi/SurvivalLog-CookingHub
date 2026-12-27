@@ -6,7 +6,7 @@ using static CookingHub.Tests.FakeGame;
 namespace CookingHub.Tests;
 
 /// <summary>
-/// The picture menu that [Screen] NewLayout puts on the game's cooking screen, run on the fake page. The fake counts
+/// The menu of dishes on the game's cooking screen, run on the fake page. The fake counts
 /// what each draw does (new nodes, writes per element, animation frames, observers and listeners), so these tests check
 /// the menu stays cheap as well as what it shows.
 /// </summary>
@@ -54,24 +54,24 @@ public class MenuPageTests
     private static string Rows(IEnumerable<int> ids, Cookbook book) =>
         "[" + string.Join(",", ids.Select(id => $"{{recipeId:{id},name:'{book.Recipes[id].Name}',status:1,variantCount:1,dishId:{id}}}")) + "]";
 
-    private static string Overlay(Kitchen kitchen, bool isPictureMenu = true, StationExtras? extras = null) =>
-        CookView.Overlay(kitchen, kitchen.Stove ?? throw new InvalidOperationException(), isShowingOdds: true, extras, isPictureMenu: isPictureMenu);
+    private static string Overlay(Kitchen kitchen, StationExtras? extras = null) =>
+        CookView.Overlay(kitchen, kitchen.Stove ?? throw new InvalidOperationException(), isShowingOdds: true, extras);
 
     /// <summary>
     /// The cooking screen open with the book, the bag and the pot, the overlay sent and every asked for frame drawn.
     /// setup runs first, before the screen opens; pot holds the instance ids of the pot's stacks.
     /// </summary>
-    private static PageScript Open(Kitchen kitchen, string rows, bool isPictureMenu = true, string setup = "", long[]? pot = null)
+    private static PageScript Open(Kitchen kitchen, string rows, string setup = "", long[]? pot = null)
     {
         var page = new PageScript();
 
         if (setup != "") page.Run(setup);
 
-        page.Catalog(CatalogView.Write(kitchen.Book, isPictureMenu));
+        page.Catalog(CatalogView.Write(kitchen.Book));
         page.OpenCooking();
         page.Run($"stationParts(cookingFrame, {rows}, false, null)");
         page.Run($"menuParts(cookingFrame, [{string.Join(",", pot ?? Array.Empty<long>())}])");
-        page.Cooking(Overlay(kitchen, isPictureMenu));
+        page.Cooking(Overlay(kitchen));
         page.Poll();
         page.Run("flushFrames()");
 
@@ -206,26 +206,21 @@ public class MenuPageTests
     }
 
     [Fact]
-    public void Turning_the_setting_off_leaves_the_screen_as_it_is_without_the_menu()
+    public void Closing_the_screen_leaves_the_games_page_as_it_was()
     {
         var kitchen = BigKitchen(Stocked());
-        var without = Open(kitchen, BigRows, isPictureMenu: false);
         var page = Open(kitchen, BigRows);
 
         Assert.Equal(0, Count(page, "cookingPage().querySelectorAll('.book-item')"));
 
-        page.Cooking(Overlay(kitchen, isPictureMenu: false));
+        page.Cooking(CookView.NoOverlay());
         Draw(page);
 
-        Assert.Equal(Number(without, "liveListeners()"), Number(page, "liveListeners()"));
-        Assert.Equal(0, Number(page, "activeObservers()"));
-        Assert.Equal(0, Count(page, "cookingPage().querySelectorAll('.ch-menu')"));
         Assert.Equal(0, Count(page, Tiles));
         Assert.False(page.Is("cookingPage().getElementById('ch-side')"));
         Assert.False(page.Is(Screen + ".classList.contains('ch-menu-on')"));
         Assert.Equal(1, Number(page, "cookingFrame.contentWindow.renderCalls"));
         Assert.Equal(Dishes, Count(page, "cookingPage().querySelectorAll('.book-item')"));
-        Assert.Equal(Count(without, "cookingPage().querySelectorAll('.ch-bar')"), Count(page, "cookingPage().querySelectorAll('.ch-bar')"));
     }
 
     [Fact]
@@ -399,12 +394,12 @@ public class MenuPageTests
     }
 
     [Fact]
-    public void Turning_the_setting_off_unmounts_the_bag_column()
+    public void Closing_the_screen_unmounts_the_bag_column()
     {
         var kitchen = BigKitchen(Stocked());
         var page = Open(kitchen, BigRows, setup: "setBagColumn(fakeBagColumn())");
 
-        page.Cooking(Overlay(kitchen, isPictureMenu: false));
+        page.Cooking(CookView.NoOverlay());
 
         Assert.Equal(1, Number(page, "bagColumn.unmounts"));
         Assert.Equal(0, Count(page, "cookingPage().querySelectorAll('.ch-bagcol')"));
@@ -651,14 +646,40 @@ public class MenuPageTests
     }
 
     [Fact]
-    public void A_hot_pot_keeps_todays_screen()
+    public void A_hot_pot_shows_the_pot_without_drawing_a_dish()
     {
         var kitchen = BigKitchen(Stocked());
         var stove = kitchen.Stove ?? throw new InvalidOperationException();
         var page = Open(kitchen with { Stove = stove with { IsHotPot = true } }, BigRows);
 
-        Assert.Equal(0, Count(page, "cookingPage().querySelectorAll('.ch-menu')"));
-        Assert.False(page.Is(Screen + ".classList.contains('ch-menu-on')"));
-        Assert.Equal(Dishes, Count(page, "cookingPage().querySelectorAll('.book-item')"));
+        Assert.True(page.Is(Screen + ".classList.contains('ch-menu-on')"));
+        Assert.True(page.Is(Screen + ".classList.contains('ch-hotpot')"));
+        Assert.Equal(0, Count(page, Tiles));
+        Assert.Equal(0, Count(page, "cookingPage().querySelectorAll('.ch-cat')"));
+    }
+
+    [Fact]
+    public void Switching_between_a_hot_pot_and_a_stove_switches_the_screen()
+    {
+        var kitchen = BigKitchen(Stocked());
+        var stove = kitchen.Stove ?? throw new InvalidOperationException();
+        var hotPot = Overlay(kitchen with { Stove = stove with { IsHotPot = true } });
+        var page = Open(kitchen with { Stove = stove with { IsHotPot = true } }, BigRows);
+
+        page.Cooking(Overlay(kitchen));
+        Draw(page);
+
+        Assert.False(page.Is(Screen + ".classList.contains('ch-hotpot')"));
+        Assert.True(Count(page, Tiles) > 0);
+
+        page.Cooking(hotPot);
+        Draw(page);
+
+        Assert.True(page.Is(Screen + ".classList.contains('ch-hotpot')"));
+
+        page.Cooking(CookView.NoOverlay());
+        Draw(page);
+
+        Assert.False(page.Is(Screen + ".classList.contains('ch-hotpot')"));
     }
 }
