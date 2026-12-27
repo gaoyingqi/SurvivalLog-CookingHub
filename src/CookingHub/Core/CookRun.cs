@@ -65,6 +65,17 @@ public static class CookRun
     };
 
     /// <summary>
+    /// Takes one stack out of the pot, back where this mod took it from or into the panel's bag, then puts the same
+    /// number of fresh units of another food in. The kitchen is read again between the two, as a swap does.
+    /// </summary>
+    public static Pressed Trade(ICookGame game, long instanceId, int itemId, bool isChinese) => Reach(game, isChinese) switch
+    {
+        Reached.Open open => TradeOut(game, open.Kitchen, open.Stove, instanceId, itemId, isChinese),
+        Reached.Refused refused => refused.Pressed,
+        _ => throw new System.InvalidOperationException("unknown reach"),
+    };
+
+    /// <summary>
     /// A pot that already holds food keeps it and takes the dish as one more when the pot can cook several dishes at
     /// once (KeepsPot); otherwise its food goes back where it came from first, and the pot is filled from what is left.
     /// Food set aside for queued dishes is left alone.
@@ -136,10 +147,7 @@ public static class CookRun
     {
         foreach (var stack in stove.Pot)
         {
-            var origin = game.OriginOf(stack.InstanceId);
-            var isBack = origin is { } from && from != stove.BagId && game.MoveStack(stack.InstanceId, stove.WorkbenchId, from);
-
-            if (!isBack && !game.MoveStack(stack.InstanceId, stove.WorkbenchId, stove.BagId)) return false;
+            if (!TakeOut(game, stove, stack)) return false;
         }
 
         return true;
@@ -214,6 +222,48 @@ public static class CookRun
         var moved = MoveIn(game, takes, stove.WorkbenchId);
 
         return new Pressed(true, moved == takes.Count ? Texts.Swapped.Say(isChinese, name) : Texts.MovedSome.Say(isChinese, moved, takes.Count));
+    }
+
+    private static Pressed TradeOut(ICookGame game, Kitchen kitchen, Stove stove, long instanceId, int itemId, bool isChinese)
+    {
+        var stack = stove.Pot.FirstOrDefault(held => held.InstanceId == instanceId);
+        var name = kitchen.Book.ItemName(itemId);
+
+        if (stack == null) return No(Texts.NotInPot, isChinese);
+        if (FreshTakes(kitchen, itemId, stack.Count) == null) return new Pressed(false, Texts.NoneLeft.Say(isChinese, name));
+        if (!TakeOut(game, stove, stack)) return No(Texts.MoveRefused, isChinese);
+
+        return Reach(game, isChinese) switch
+        {
+            Reached.Open open => TradeIn(game, open.Kitchen, open.Stove, kitchen.Book.ItemName(stack.ItemId), itemId, stack.Count, isChinese),
+            Reached.Refused refused => refused.Pressed,
+            _ => throw new System.InvalidOperationException("unknown reach"),
+        };
+    }
+
+    private static Pressed TradeIn(ICookGame game, Kitchen kitchen, Stove stove, string outName, int itemId, int count, bool isChinese)
+    {
+        var name = kitchen.Book.ItemName(itemId);
+        var takes = FreshTakes(kitchen, itemId, count);
+
+        if (takes == null) return new Pressed(true, Texts.NoneLeft.Say(isChinese, name));
+
+        var moved = MoveIn(game, takes, stove.WorkbenchId);
+
+        return new Pressed(true, moved == takes.Count ? Texts.Traded.Say(isChinese, outName, name) : Texts.MovedSome.Say(isChinese, moved, takes.Count));
+    }
+
+    /// <summary>Fresh stacks of one item that cover the count, the ones closest to spoiling first, or null when short.</summary>
+    private static List<Take>? FreshTakes(Kitchen kitchen, int itemId, int count) =>
+        Cover(Ordered(kitchen.Stock.Where(stack => stack.ItemId == itemId), isSpoilingFirst: true), count);
+
+    /// <summary>Puts one pot stack back where this mod took it from, or in the panel's bag. False when it stayed.</summary>
+    private static bool TakeOut(ICookGame game, Stove stove, Stack stack)
+    {
+        var origin = game.OriginOf(stack.InstanceId);
+        var isBack = origin is { } from && from != stove.BagId && game.MoveStack(stack.InstanceId, stove.WorkbenchId, from);
+
+        return isBack || game.MoveStack(stack.InstanceId, stove.WorkbenchId, stove.BagId);
     }
 
     /// <summary>

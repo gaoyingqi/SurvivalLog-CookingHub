@@ -16,7 +16,7 @@ namespace CookingHub;
 public sealed class Plugin : BasePlugin
 {
     private const string Guid = "com.dev.survivallog.cookinghub";
-    private const string Version = "0.9.16";
+    private const string Version = "0.10.0";
 
     /// <summary>Exiled's Toolkit: its shared helpers, toasts, live settings and UI size all come from it.</summary>
     private const string ToolkitGuid = "com.dev.survivallog.exiledtoolkit";
@@ -46,6 +46,9 @@ public sealed class Plugin : BasePlugin
         var isShowingUnlearned = Config.Bind("General", "ShowUnlearnedRecipes", false,
             "When true, the cooking screen gets a Not learned tab listing the recipes this stove can cook that the recipe book does not show yet, with the food you have for each. When false, only the recipes the game shows are listed.\n" +
             "设为 true 时，烹饪界面会多一个「未学会」标签页，列出这个灶具能做、但菜谱里还没显示的菜，以及你有的食材。设为 false 时，只列出游戏显示的菜谱。");
+        var isPictureMenu = Config.Bind("Screen", "NewLayout", false,
+            "When true, the cooking screen shows Cooking Hub's picture menu: a card with a big picture for every dish, filters, and tabs for the chosen dish, the pot and your pantry. When false, the cooking screen looks the way it always has.\n" +
+            "设为 true 时，烹饪界面会显示 Cooking Hub 的图片菜单：每道菜一张大图卡片，可以筛选，旁边的标签页显示所选菜品、锅和食材库存。设为 false 时，烹饪界面保持原样。");
         var isLoggingToFile = Config.Bind("Diagnostics", "LogToFile", false, new BepInEx.Configuration.ConfigDescription(
             "When true, what Cooking Hub does is also written to BepInEx\\cooking-hub.log, which is kept between game starts. Turn it on when reporting a problem.\n" +
             "设为 true 时，Cooking Hub 的操作也会写入 BepInEx\\cooking-hub.log，该文件在重启游戏后保留。报告问题时再打开。", null, "ModManager.Advanced"));
@@ -70,9 +73,12 @@ public sealed class Plugin : BasePlugin
 
         LiveSettings.Watch(() =>
         {
-            session.UseSettings(isSpoilingFirst.Value, isShowingOdds.Value, isPuttingDishesAway.Value, isShowingUnlearned.Value);
-            log.Write($"spoiling first {isSpoilingFirst.Value}, odds {isShowingOdds.Value}, put dishes away {isPuttingDishesAway.Value}, unlearned {isShowingUnlearned.Value}");
-        }, isSpoilingFirst, isShowingOdds, isPuttingDishesAway, isShowingUnlearned);
+            // The needs hook goes in only once the picture menu is first turned on, then stays in.
+            if (isPictureMenu.Value) StatSignals.Apply(hooks);
+
+            session.UseSettings(isSpoilingFirst.Value, isShowingOdds.Value, isPuttingDishesAway.Value, isShowingUnlearned.Value, isPictureMenu.Value);
+            log.Write($"spoiling first {isSpoilingFirst.Value}, odds {isShowingOdds.Value}, put dishes away {isPuttingDishesAway.Value}, unlearned {isShowingUnlearned.Value}, picture menu {isPictureMenu.Value}");
+        }, isSpoilingFirst, isShowingOdds, isPuttingDishesAway, isShowingUnlearned, isPictureMenu);
 
         CookTicker.Session = session;
         CookTicker.Log = log.Write;

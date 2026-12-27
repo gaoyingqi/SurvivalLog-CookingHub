@@ -72,6 +72,22 @@ public static class Finder
             .ToList();
     }
 
+    /// <summary>
+    /// The recipes the game's book lists that this stove can't cook, each with the names of the cookers that can, in
+    /// recipe id order. A recipe no cooker takes still comes, with no names.
+    /// </summary>
+    public static IReadOnlyList<(Recipe Recipe, IReadOnlyList<string> Cookers)> ForOtherStoves(Kitchen kitchen, Stove stove)
+    {
+        var isListed = Listed(kitchen);
+        var cookers = kitchen.Cookers ?? System.Array.Empty<Cooker>();
+
+        return Cookable(kitchen)
+            .Where(recipe => !stove.Takes(recipe.Id) && isListed(recipe))
+            .OrderBy(recipe => recipe.Id)
+            .Select(recipe => (recipe, (IReadOnlyList<string>)cookers.Where(cooker => cooker.Takes(recipe.Id)).Select(cooker => cooker.Name).Distinct().ToList()))
+            .ToList();
+    }
+
     /// <summary>The odds of a dish cooked from fresh food on this stove with nothing added, or null when it has none.</summary>
     public static Odds? PlainOdds(Kitchen kitchen, Recipe recipe, int stoveBonus) =>
         recipe.HasOdds ? Quality.For(kitchen.Book.Rules, kitchen.Level, recipe, new PotMix(false, 0, stoveBonus, kitchen.DifficultyQuality)) : null;

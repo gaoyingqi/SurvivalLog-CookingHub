@@ -45,22 +45,46 @@ var FakeElement = class {
     this.attrs = {};
     this.classes = [];
     this.listeners = {};
-    this.style = {};
+    // Every change the script makes to this element: its class, text, attributes, style, or a move. A test resets it
+    // and then sees which elements a draw touched.
+    this.writes = 0;
+    this.style = new Proxy({}, {
+      get: function (target, key) {
+        if (key === 'setProperty') return function (name, value) { element.wrote(); target[name] = value; };
+        if (key === 'removeProperty') return function (name) { element.wrote(); delete target[name]; };
+
+        return target[key];
+      },
+      set: function (target, key, value) {
+        element.wrote();
+        target[key] = value;
+
+        return true;
+      }
+    });
     this.value = '';
     this.disabled = false;
     this.scrollTop = 0;
     this.classList = {
       contains: function (name) { return element.classes.indexOf(name) >= 0; },
+      add: function (name) { element.classList.toggle(name, true); },
+      remove: function (name) { element.classList.toggle(name, false); },
       toggle: function (name, isOn) {
         var has = element.classes.indexOf(name) >= 0;
 
         if (isOn === undefined) isOn = !has;
+        if (isOn !== has) element.wrote();
         if (isOn && !has) element.classes.push(name);
         if (!isOn && has) element.classes.splice(element.classes.indexOf(name), 1);
 
         return isOn;
       }
     };
+  }
+
+  wrote() {
+    this.writes++;
+    writeCount++;
   }
 
   get parentNode() { return this.parentElement; }
@@ -79,7 +103,10 @@ var FakeElement = class {
 
   get className() { return this.classes.join(' '); }
 
-  set className(value) { this.classes = String(value).split(' ').filter(function (name) { return name !== ''; }); }
+  set className(value) {
+    this.wrote();
+    this.classes = String(value).split(' ').filter(function (name) { return name !== ''; });
+  }
 
   // As in a browser: an element's text is all of its descendants' text, and setting it replaces the children.
   get textContent() {
@@ -87,6 +114,7 @@ var FakeElement = class {
   }
 
   set textContent(value) {
+    this.wrote();
     this.children.slice().forEach(function (child) { this.removeChild(child); }, this);
     this.text = value == null ? '' : String(value);
   }
@@ -95,11 +123,23 @@ var FakeElement = class {
 
   getAttribute(name) { return this.hasAttribute(name) ? this.attrs[name] : null; }
 
-  setAttribute(name, value) { this.attrs[name] = String(value); }
+  setAttribute(name, value) {
+    this.wrote();
+    this.attrs[name] = String(value);
+  }
+
+  removeAttribute(name) {
+    this.wrote();
+    delete this.attrs[name];
+  }
 
   addEventListener(type, listener) {
     listenerCount++;
     (this.listeners[type] = this.listeners[type] || []).push(listener);
+  }
+
+  removeEventListener(type, listener) {
+    this.listeners[type] = (this.listeners[type] || []).filter(function (heard) { return heard !== listener; });
   }
 
   // On the page while its top ancestor is one of a document's own roots, as in a browser.
@@ -122,6 +162,7 @@ var FakeElement = class {
 
     if (child.parentElement) child.parentElement.removeChild(child);
 
+    child.wrote();
     child.parentElement = this;
     this.children.push(child);
 
@@ -133,6 +174,7 @@ var FakeElement = class {
 
     if (child.parentElement) child.parentElement.removeChild(child);
 
+    child.wrote();
     child.parentElement = this;
     this.children.splice(this.children.indexOf(before), 0, child);
 
@@ -150,6 +192,7 @@ var FakeElement = class {
   }
 
   removeChild(child) {
+    this.wrote();
     this.children = this.children.filter(function (c) { return c !== child; });
     child.parentElement = null;
 
@@ -230,6 +273,9 @@ function descendantsOf(roots) {
 // Every listener the script added on any element or document, so a test can see that redraws add none.
 var listenerCount = 0;
 
+// Every write to any element, as FakeElement.wrote counts them.
+var writeCount = 0;
+
 // A list that is read afresh on every index and length, as a browser's live HTMLCollection is.
 function liveList(find) {
   return new Proxy({}, {
@@ -275,6 +321,12 @@ var FakeDocument = class {
 
     listenerCount++;
     (table[type] = table[type] || []).push(listener);
+  }
+
+  removeEventListener(type, listener, isCapture) {
+    var table = isCapture ? this.captures : this.listeners;
+
+    table[type] = (table[type] || []).filter(function (heard) { return heard !== listener; });
   }
 
   createElement(tagName) {
@@ -447,6 +499,44 @@ function stationParts(frame, recipes, isCooking, shownIds) {
   filters.id = 'dishFilterBox';
   filters.className = 'dish-filter-box';
   list.id = 'recipeList';
+  drawGameRows(list, recipes, shownIds);
+  section.appendChild(list);
+  panel.appendChild(title);
+  panel.appendChild(filters);
+  actions.className = 'action-buttons';
+  cook.id = 'cookBtn';
+  cook.click = function () { cookPresses++; };
+  actions.appendChild(cook);
+  fuel.className = 'fuel-section-header';
+  panel.appendChild(section);
+  screen.appendChild(panel);
+  doc.body.appendChild(screen);
+  doc.body.appendChild(actions);
+  doc.body.appendChild(fuel);
+  screen.className = 'cooking-system';
+  // The game's renderer keeps the recipes in State and draws a row each; the page calls it by its global name.
+  // Each call is counted in renderCalls. Its favourite star flips the row and draws the same list again.
+  frame.contentWindow.renderCalls = 0;
+  frame.contentWindow.renderRecipeListFromData = function (rows) {
+    frame.contentWindow.renderCalls++;
+    frame.contentWindow.State.lastRecipes = rows || [];
+    list.textContent = '';
+    drawGameRows(list, rows || [], shownIds);
+  };
+  frame.contentWindow.favs = [];
+  frame.contentWindow.toggleDishFav = function (recipe) {
+    if (!recipe || !(recipe.dishId > 0)) return;
+
+    recipe.isFav = !recipe.isFav;
+    frame.contentWindow.favs.push(recipe.dishId);
+    frame.contentWindow.renderRecipeListFromData(frame.contentWindow.State.lastRecipes);
+  };
+  frame.contentWindow.State.lastRecipes = recipes;
+  frame.contentWindow.State.isCooking = !!isCooking;
+}
+
+// One .book-item row per recipe, as renderRecipeListFromData draws them; with shownIds only those recipes.
+function drawGameRows(list, recipes, shownIds) {
   recipes.forEach(function (recipe) {
     if (shownIds && shownIds.indexOf(recipe.recipeId) < 0) return;
 
@@ -473,21 +563,200 @@ function stationParts(frame, recipes, isCooking, shownIds) {
     row.appendChild(state);
     list.appendChild(row);
   });
-  section.appendChild(list);
-  panel.appendChild(title);
-  panel.appendChild(filters);
-  actions.className = 'action-buttons';
-  cook.id = 'cookBtn';
-  cook.click = function () { cookPresses++; };
-  actions.appendChild(cook);
-  fuel.className = 'fuel-section-header';
-  panel.appendChild(section);
-  screen.appendChild(panel);
-  doc.body.appendChild(screen);
-  doc.body.appendChild(actions);
-  doc.body.appendChild(fuel);
-  frame.contentWindow.State.lastRecipes = recipes;
-  frame.contentWindow.State.isCooking = !!isCooking;
+}
+
+// The bag panel and the pot panel of the station screen, left of the book, as on the game's page: #backpackGrid in
+// the first panel, #mainPotGrid in the second with one .item per pot stack (its id is the stack's instance id).
+function menuParts(frame, potInstances) {
+  var doc = frame.contentDocument;
+  var screen = doc.getElementById('cookingSystem');
+  var bag = new FakeElement('div');
+  var bagGrid = new FakeElement('div');
+  var pot = new FakeElement('div');
+  var potGrid = new FakeElement('div');
+
+  bag.className = 'panel';
+  bagGrid.id = 'backpackGrid';
+  bag.appendChild(bagGrid);
+  pot.className = 'panel';
+  potGrid.id = 'mainPotGrid';
+  (potInstances || []).forEach(function (instance) {
+    var item = new FakeElement('div');
+
+    item.id = String(instance);
+    item.className = 'item';
+    item.appendChild(new FakeElement('img'));
+    potGrid.appendChild(item);
+  });
+  pot.appendChild(potGrid);
+  screen.insertBefore(pot, screen.firstChild);
+  screen.insertBefore(bag, pot);
+}
+
+// ---------- counting what a draw does ----------
+
+// Writes to root and everything under it since the last clearWrites.
+function writesUnder(root) {
+  return [root].concat(descendantsOf([root])).reduce(function (sum, element) { return sum + element.writes; }, 0);
+}
+
+function clearWrites(root) {
+  [root].concat(descendantsOf([root])).forEach(function (element) { element.writes = 0; });
+}
+
+// The menu tiles any of whose parts were written since the last clearWrites.
+function touchedTiles(doc) {
+  return doc.querySelectorAll('.ch-tile').filter(function (tile) { return writesUnder(tile) > 0; });
+}
+
+// Listeners still attached: on Root.html's window, and on every document and connected element of the root page and
+// its iframes.
+function liveListeners() {
+  var count = 0;
+  var add = function (table) { Object.keys(table).forEach(function (type) { count += table[type].length; }); };
+  var docs = [document].concat(document.querySelectorAll('iframe').map(function (frame) { return frame.contentDocument; }).filter(Boolean));
+
+  add(windowListeners);
+  docs.forEach(function (doc) {
+    add(doc.captures);
+    add(doc.listeners);
+    descendantsOf([doc.head, doc.body]).forEach(function (element) { add(element.listeners); });
+  });
+
+  return count;
+}
+
+// ---------- Root.html's window events ----------
+
+var windowListeners = {};
+
+window.addEventListener = function (type, listener) {
+  listenerCount++;
+  (windowListeners[type] = windowListeners[type] || []).push(listener);
+};
+
+window.removeEventListener = function (type, listener) {
+  windowListeners[type] = (windowListeners[type] || []).filter(function (heard) { return heard !== listener; });
+};
+
+window.dispatchEvent = function (event) {
+  (windowListeners[event.type] || []).slice().forEach(function (listener) { listener(event); });
+
+  return true;
+};
+
+var CustomEvent = class {
+  constructor(type, init) {
+    this.type = type;
+    this.detail = init ? init.detail : null;
+  }
+};
+
+// ---------- animation frames ----------
+
+// Frames run only when a test flushes them, so it can count what one frame draws.
+var frames = {};
+var nextFrame = 1;
+var frameRequests = 0;
+
+window.requestAnimationFrame = function (callback) {
+  frameRequests++;
+  frames[nextFrame] = callback;
+
+  return nextFrame++;
+};
+
+window.cancelAnimationFrame = function (id) {
+  delete frames[id];
+};
+
+function pendingFrames() {
+  return Object.keys(frames).length;
+}
+
+// Runs every frame asked for so far; returns how many ran.
+function flushFrames() {
+  var due = frames;
+
+  frames = {};
+  Object.keys(due).forEach(function (id) { due[id](Date.now()); });
+
+  return Object.keys(due).length;
+}
+
+function pendingTimers() {
+  return Object.keys(timers).length;
+}
+
+// ---------- IntersectionObserver ----------
+
+// Every observer still watching something. scrollToEnd tells each that its targets came into view.
+var observers = [];
+
+var IntersectionObserver = class {
+  constructor(callback, options) {
+    this.callback = callback;
+    this.options = options;
+    this.targets = [];
+  }
+
+  observe(target) {
+    this.targets.push(target);
+
+    if (observers.indexOf(this) < 0) observers.push(this);
+  }
+
+  disconnect() {
+    this.targets = [];
+    observers = observers.filter(function (observer) { return observer !== this; }, this);
+  }
+};
+
+function activeObservers() {
+  return observers.length;
+}
+
+function scrollToEnd() {
+  observers.slice().forEach(function (observer) {
+    observer.callback(observer.targets.map(function (target) { return { target: target, isIntersecting: true }; }), observer);
+  });
+}
+
+// ---------- Storage Hub's bag column ----------
+
+// A stand-in for Storage Hub's window.__slbagcolumn. It records each mount and what the hub told the handle. With
+// refuse set, mount returns null, as for a kind it doesn't support.
+var bagColumn = { mounts: 0, unmounts: 0, needs: [], owners: [], options: null, host: null, refuse: false };
+
+function fakeBagColumn() {
+  return {
+    v: 1,
+    mount: function (host, options) {
+      bagColumn.mounts++;
+      bagColumn.options = options;
+      bagColumn.host = host;
+
+      if (bagColumn.refuse) return null;
+
+      var isMounted = true;
+
+      return {
+        need: function (configIds) { bagColumn.needs.push(configIds.slice()); },
+        setOwner: function (ownerId) { bagColumn.owners.push(ownerId); },
+        unmount: function () {
+          if (isMounted) bagColumn.unmounts++;
+
+          isMounted = false;
+        }
+      };
+    }
+  };
+}
+
+// Storage Hub turning its column on (a fresh api) or off (null), and telling the page.
+function setBagColumn(api) {
+  window.__slbagcolumn = api;
+  window.dispatchEvent(new CustomEvent('slbagcolumn'));
 }
 
 function cookingPage() {

@@ -143,13 +143,45 @@ public sealed record Stove(
 /// The player's cooking: level, which recipes they have cooked, which they may cook, their food, and the open panel if
 /// any. MultiPotLevel is the cooking level from which one pot cooks several dishes at once (Config_GlobalSetting
 /// CookingMultiPot_UnlockLevel, 3 as shipped). DifficultyQuality is what the run's difficulty adds to every quality roll
-/// (DifficultyExtraParams.CookQualityDelta, 0 on Standard).
+/// (DifficultyExtraParams.CookQualityDelta, 0 on Standard). PickDishLevel is the cooking level from which the player
+/// picks Mix or Individual (CookingPickDish_UnlockLevel, 4 as shipped). Stats are the player's hunger, mood, stamina,
+/// health and vitality, read only for the picture menu (null otherwise). Cookers are every kind of furniture that cooks,
+/// with the recipes each takes, read only for the picture menu (null otherwise).
 /// </summary>
-public sealed record Kitchen(Cookbook Book, int Level, IReadOnlyCollection<int> Cooked, IReadOnlyCollection<int> CraftUnlocked, IReadOnlyList<Stack> Stock, Stove? Stove, int MultiPotLevel = Kitchen.ShippedMultiPotLevel, int DifficultyQuality = 0)
+public sealed record Kitchen(
+    Cookbook Book,
+    int Level,
+    IReadOnlyCollection<int> Cooked,
+    IReadOnlyCollection<int> CraftUnlocked,
+    IReadOnlyList<Stack> Stock,
+    Stove? Stove,
+    int MultiPotLevel = Kitchen.ShippedMultiPotLevel,
+    int DifficultyQuality = 0,
+    int PickDishLevel = Kitchen.ShippedPickDishLevel,
+    PlayerStats? Stats = null,
+    IReadOnlyList<Cooker>? Cookers = null)
 {
     public const int ShippedMultiPotLevel = 3;
+    public const int ShippedPickDishLevel = 4;
 
     public bool IsMultiPot => Level >= MultiPotLevel;
+}
+
+/// <summary>
+/// The player's five needs as whole numbers, in the order a dish's gives list them: satiety, morale, stamina, health
+/// and vitality. Max holds the most each can reach.
+/// </summary>
+public sealed record PlayerStats(IReadOnlyList<int> Now, IReadOnlyList<int> Max)
+{
+    public const int Count = 5;
+
+    public bool IsSame(PlayerStats? other) => other != null && Now.SequenceEqual(other.Now) && Max.SequenceEqual(other.Max);
+}
+
+/// <summary>A kind of furniture that cooks, by its name, and the recipes it takes (null for every recipe).</summary>
+public sealed record Cooker(string Name, IReadOnlyCollection<int>? Allowed)
+{
+    public bool Takes(int recipeId) => Allowed == null || Allowed.Contains(recipeId);
 }
 
 /// <summary>What a read of the game found.</summary>

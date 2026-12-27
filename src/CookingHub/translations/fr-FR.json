@@ -200,6 +200,11 @@
       "zh": "已将{0}移出队列。",
       "text": "Retiré de la file : {0}."
     },
+    "CookingHub.Texts.QueueCleared": {
+      "en": "Cleared the queue.",
+      "zh": "已清空队列。",
+      "text": "File vidée."
+    },
     "CookingHub.Texts.QueueStarted": {
       "en": "Started {0} from the queue on {1}.",
       "zh": "已从队列开始在{1}做{0}。",
@@ -550,6 +555,136 @@
       "zh": "烹饪等级 {0}：掷点 {1}-100",
       "text": "Niveau de cuisine {0} : tirage {1}-100"
     },
+    "CookingHub.Texts.Traded": {
+      "en": "Swapped {0} for {1}.",
+      "zh": "已把{0}换成{1}。",
+      "text": "{0} remplacé par {1}."
+    },
+    "CookingHub.Texts.NotInPot": {
+      "en": "That food is no longer in the pot.",
+      "zh": "这份食材已经不在锅里了。",
+      "text": "Cet ingrédient n'est plus dans la marmite."
+    },
+    "CookingHub.Texts.Page.tabDish": {
+      "en": "Dish",
+      "zh": "菜品",
+      "text": "Plat"
+    },
+    "CookingHub.Texts.Page.fCanCook": {
+      "en": "Can cook",
+      "zh": "能做",
+      "text": "Faisables"
+    },
+    "CookingHub.Texts.Page.fNotMade": {
+      "en": "Not made",
+      "zh": "没做过",
+      "text": "Jamais faits"
+    },
+    "CookingHub.Texts.Page.fFav": {
+      "en": "Favorites",
+      "zh": "收藏",
+      "text": "Favoris"
+    },
+    "CookingHub.Texts.Page.fMix": {
+      "en": "Mixes",
+      "zh": "混合菜",
+      "text": "Mélanges"
+    },
+    "CookingHub.Texts.Page.otherCookers": {
+      "en": "Dishes for other cookers",
+      "zh": "其他灶具的菜",
+      "text": "Plats pour d'autres appareils"
+    },
+    "CookingHub.Texts.Page.cookOn": {
+      "en": "Cook this on: {0}",
+      "zh": "请用这些灶具做：{0}",
+      "text": "À cuisiner sur : {0}"
+    },
+    "CookingHub.Texts.Page.cookOnNone": {
+      "en": "No cooker can make this.",
+      "zh": "没有灶具能做这道菜。",
+      "text": "Aucun appareil ne peut faire ce plat."
+    },
+    "CookingHub.Texts.Page.pickDish": {
+      "en": "Click a dish to see what it needs.",
+      "zh": "点击菜品，查看需要的食材。",
+      "text": "Cliquez sur un plat pour voir ce qu'il demande."
+    },
+    "CookingHub.Texts.Page.rSlots": {
+      "en": "This stove holds {0} ingredients. Seasonings take a slot too.",
+      "zh": "这个灶具能放 {0} 份食材，调味料也占一格。",
+      "text": "Ce fourneau prend {0} ingrédients. Les assaisonnements prennent aussi une place."
+    },
+    "CookingHub.Texts.Page.rMulti": {
+      "en": "From cooking level {0}, one pot can cook several dishes.",
+      "zh": "烹饪等级 {0} 起，一锅可以做多道菜。",
+      "text": "Dès le niveau de cuisine {0}, une marmite peut faire plusieurs plats."
+    },
+    "CookingHub.Texts.Page.rMode": {
+      "en": "From cooking level {0}, you can pick {1} or {2} under the pot.",
+      "zh": "烹饪等级 {0} 起，可以在锅下方选择「{1}」或「{2}」。",
+      "text": "Dès le niveau de cuisine {0}, vous pouvez choisir {1} ou {2} sous la marmite."
+    },
+    "CookingHub.Texts.Page.struggle": {
+      "en": "Nothing in the pot makes a dish, so it will cook {0}.",
+      "zh": "锅里的食材做不成任何菜，会做出{0}。",
+      "text": "Rien dans la marmite ne fait un plat, elle donnera donc : {0}."
+    },
+    "CookingHub.Texts.Page.spare": {
+      "en": "No dish uses {0}, so it goes back to your bag.",
+      "zh": "没有菜用到{0}，做完后会退回背包。",
+      "text": "Aucun plat n'utilise {0}, il retourne donc dans votre sac."
+    },
+    "CookingHub.Texts.Page.swapFor": {
+      "en": "Swap {0} for:",
+      "zh": "把{0}换成：",
+      "text": "Remplacer {0} par :"
+    },
+    "CookingHub.Texts.Page.fNear": {
+      "en": "One thing missing",
+      "zh": "只差一样",
+      "text": "Il manque une chose"
+    },
+    "CookingHub.Texts.Page.fShort": {
+      "en": "Missing food",
+      "zh": "食材不足",
+      "text": "Ingrédients manquants"
+    },
+    "CookingHub.Texts.Page.tabPot": {
+      "en": "Pot",
+      "zh": "锅中",
+      "text": "Marmite"
+    },
+    "CookingHub.Texts.Page.idle": {
+      "en": "Not cooking",
+      "zh": "没有在烹饪",
+      "text": "Rien ne cuit"
+    },
+    "CookingHub.Texts.Page.cooking": {
+      "en": "Cooking",
+      "zh": "烹饪中",
+      "text": "En cuisson"
+    },
+    "CookingHub.Texts.Page.stop": {
+      "en": "Stop",
+      "zh": "停止",
+      "text": "Arrêter"
+    },
+    "CookingHub.Texts.Page.clearQueue": {
+      "en": "Clear queue",
+      "zh": "清空队列",
+      "text": "Vider la file"
+    },
+    "CookingHub.Texts.Page.stripEmpty": {
+      "en": "Dishes you queue show up here.",
+      "zh": "排队的菜会显示在这里。",
+      "text": "Les plats mis en file apparaissent ici."
+    },
+    "CookingHub.Texts.Page.usesItem": {
+      "en": "Showing dishes that use {0}. Click to show all.",
+      "zh": "正在显示用到{0}的菜，点击显示全部。",
+      "text": "Plats qui utilisent {0}. Cliquez pour tout afficher."
+    },
     "CookingHub.Texts.PageCounts.partSeason.One": {
       "en": "{0} seasoning",
       "zh": "{0} 种调味料",
@@ -598,6 +733,11 @@
       "en": "The size of Cooking Hub's tabs and recipe book on the cooking screen, in percent, from 75 to 200. At 0 they use the UI size set in Exiled's Toolkit (its UiScale). If the cooking screen wouldn't fit in the window at this size, the book shrinks until it does.",
       "zh": "烹饪界面上 Cooking Hub 的标签页和菜谱的大小（百分比），范围 75 到 200。设为 0 时跟随 Exiled's Toolkit 的界面大小（它的 UiScale）。按这个大小烹饪界面放不进窗口时，菜谱会缩小到刚好放得下。",
       "text": "Taille des onglets et du livre de recettes de Cooking Hub sur l'écran de cuisine, en pourcentage, de 75 à 200. À 0, ils prennent la taille d'interface d'Exiled's Toolkit (UiScale). Si l'écran ne tient pas dans la fenêtre, le livre rétrécit jusqu'à ce qu'il tienne."
+    },
+    "CookingHub.config.Screen.NewLayout": {
+      "en": "When true, the cooking screen shows Cooking Hub's picture menu: a card with a big picture for every dish, filters, and tabs for the chosen dish, the pot and your pantry. When false, the cooking screen looks the way it always has.",
+      "zh": "设为 true 时，烹饪界面会显示 Cooking Hub 的图片菜单：每道菜一张大图卡片，可以筛选，旁边的标签页显示所选菜品、锅和食材库存。设为 false 时，烹饪界面保持原样。",
+      "text": "Sur true, l'écran de cuisine affiche le menu en images de Cooking Hub : une carte avec une grande image pour chaque plat, des filtres, et des onglets pour le plat choisi, la marmite et vos ingrédients. Sur false, l'écran de cuisine reste comme avant."
     }
   }
 }

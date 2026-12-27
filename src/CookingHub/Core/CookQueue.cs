@@ -30,6 +30,9 @@ public sealed record CookQueue(IReadOnlyDictionary<long, IReadOnlyList<int>> ByS
         return index < 0 ? this : With(stoveId, ids.Where((_, i) => i != index).ToList());
     }
 
+    /// <summary>Empties one stove's queue. The other stoves keep theirs.</summary>
+    public CookQueue Clear(long stoveId) => With(stoveId, new List<int>());
+
     /// <summary>
     /// Queue presses on the open stove: the queue after the press, and the line shown for it. A dish is queued only when
     /// the food left after every dish already queued, on any stove, covers it.

@@ -17,6 +17,7 @@ Know what you can cook and how good it will turn out before you light the stove.
 [*][b]Not learned tab[/b] (setting [font=Courier New]ShowUnlearnedRecipes[/font], off by default): lists the recipes this stove can cook that your recipe book doesn't show yet, with the food you have for each, what's missing, and the cooking level the recipe shows up at. Load and Queue work on the ones you have the ingredients for. Cooking one teaches it. Cook now marks these dishes "not learned". With the setting off, the mod lists only the recipes the game shows.[/*]
 [*][b]Odds on the cooking screen[/b]: under each dish in the game's dish preview, Cooking Hub shows the chance of a Failed, Average, Good and Perfect result, and why: your cooking level's roll, spoiled food, seasonings, the stove and the difficulty. It also shows the worst result a roll can give.[/*]
 [*][b]What would help[/b]: buttons under the dish preview add a seasoning you have, or swap a spoiled ingredient in the pot for a fresh one. Each button shows how much it adds to the Perfect chance.[/*]
+[*][b]Picture menu[/b] (setting [font=Courier New]NewLayout[/font], off by default): the cooking screen becomes a grid of dish cards with big pictures. Each card shows what the dish restores, how soon its food spoils, and a mark for whether you can cook it, are one thing short, are missing food, or haven't unlocked it. Pick a food type or Mixes, search, sort, or filter by Can cook, One thing missing, Missing food, Locked, Favorites, New or Not made. Only the dishes the open stove can cook are cards. The rest sit in a folded list that names the cooker each one needs. The Dish tab shows the chosen dish's odds, with a ring for the Perfect chance, and your Satiety, Stamina, Morale, Fitness and Life as bars with what the dish adds. The Pot tab has the pot, the fuel and the Start button. A strip along the bottom shows what's cooking, a Stop button and the queue. The pot warns you when it would cook a Struggle Meal and names food no dish uses. Clicking a food in the pot offers other food of the same type to swap in. With Storage Hub's bag column on, your bag shows on the left and lights up what the chosen dish needs. Without it, there's a Pantry tab. A hot pot keeps the usual screen.[/*]
 [/list]
 Cooking Hub adds nothing to your save and does not edit game files. You can remove it at any time.
 
@@ -29,11 +30,12 @@ Works in English, Chinese, Korean, Japanese, Russian and French. Korean, Japanes
 
 [size=5]Requirements[/size]
 [list]
-[*]Survival Log 1.2.24806. A game update can break it until the mod is updated.[/*]
+[*]Survival Log 1.2.25264. A game update can break it until the mod is updated.[/*]
 [*][url=https://www.nexusmods.com/survivallog/mods/12]BepInEx for Survival Log[/url]. Install it first.[/*]
 [*]Optional: [url=https://www.nexusmods.com/survivallog/mods/74]Stacking[/url]. Cooking Hub loads food Stacking made stackable one unit at a time, the way Stacking wants it. Without Stacking, nothing changes.[/*]
 [*]Optional: [url=https://www.nexusmods.com/survivallog/mods/83]Machine Speed[/url]. When it makes cooking faster, the cook time Cooking Hub shows on the cooking screen is the faster time. Without Machine Speed, nothing changes.[/*]
 [*][url=https://www.nexusmods.com/survivallog/mods/61]Exiled's Toolkit[/url] 0.38.0 or newer. Cooking Hub does not load without it. It shows Cooking Hub's messages as toasts and applies settings changed on the Mod Manager's Mods screen without a restart.[/*]
+[*]Optional: [url=https://www.nexusmods.com/survivallog/mods/75]Storage Hub[/url]. With its bag column on, the picture menu shows your bag on the left and lights up the food the chosen dish needs. Without Storage Hub, nothing changes.[/*]
 [*]Optional: [url=https://www.nexusmods.com/survivallog/mods/73]Mod Manager[/url]. With it, you can change every setting in game on its Mods screen and see what each one does, without opening the config file.[/*]
 [/list]
 
@@ -75,6 +77,7 @@ Open source under MIT: [url=https://github.com/AnExiledDev/SurvivalLog-CookingHu
 [*][b]「未学会」标签页[/b]（设置 [font=Courier New]ShowUnlearnedRecipes[/font]，默认关闭）：列出这个灶具能做、但菜谱里还没显示的菜，每道菜都标出你有的食材、缺少的食材，以及在哪个烹饪等级显示。食材够的菜可以「放入」和「排队」。做过一次就会学会。「现在能做」会把这些菜标为「未学会」。关闭时，模组只列出游戏显示的菜谱。[/*]
 [*][b]烹饪界面显示概率[/b]：在游戏菜品预览的每道菜下方，显示做出失败、普通、优良和完美的概率，以及原因：烹饪等级的掷点、变质食材、调味料、灶具和难度。还会显示掷点最差时的结果。[/*]
 [*][b]怎样做会更好[/b]：菜品预览下方的按钮可以加入你有的调味料，或把锅里变质的食材换成新鲜的。每个按钮都标出能让完美概率提高多少。[/*]
+[*][b]图片菜单[/b]（设置 [font=Courier New]NewLayout[/font]，默认关闭）：烹饪界面变成大图的菜品卡片。每张卡片显示这道菜恢复什么、食材多久会变质，角上的标记表示能做、只差一样、食材不足或未解锁。可以选食物类型或混合菜，也能搜索、排序，或按能做、只差一样、食材不足、未解锁、收藏、新菜、没做过来筛选。只有当前灶具能做的菜才有卡片，其他菜收在折叠列表里，并标出需要哪种灶具。菜品标签页显示所选菜的各项概率，用圆环显示完美概率，并用条形显示你的饱腹、精力、心态、健康和生命，以及这道菜能加多少。锅中标签页有锅、燃料和开始按钮。底部一栏显示正在做的菜、停止按钮和队列。锅里的食材做不出任何菜、只会做出黑暗料理时会提醒你，并标出没有菜用得上的食材。点击锅里的食材，可以换成同类型的其他食材。打开 Storage Hub 的背包栏后，背包显示在左侧，并标亮所选菜需要的食材；没有背包栏时会有食材库存标签页。火锅保持原来的界面。[/*]
 [/list]
 Cooking Hub 不会向存档添加任何内容，也不会修改游戏文件，可以随时移除。
 
@@ -86,11 +89,12 @@ Cooking Hub 包含 ProjectCook 菜品预览的功能，两者请只装一个。�
 
 [size=5]前置要求[/size]
 [list]
-[*]Survival Log 1.2.24806。游戏更新后模组可能暂时失效，直到模组更新为止。[/*]
+[*]Survival Log 1.2.25264。游戏更新后模组可能暂时失效，直到模组更新为止。[/*]
 [*][url=https://www.nexusmods.com/survivallog/mods/12]BepInEx for Survival Log[/url]，请先安装。[/*]
 [*]可选：[url=https://www.nexusmods.com/survivallog/mods/74]Stacking[/url]。Cooking Hub 会按 Stacking 的规则，把它变成可堆叠的食材一份一份放入锅中。未安装 Stacking 时不受影响。[/*]
 [*]可选：[url=https://www.nexusmods.com/survivallog/mods/83]Machine Speed[/url]。它加快烹饪时，Cooking Hub 在烹饪界面上显示的烹饪时间就是加快后的时间。未安装 Machine Speed 时不受影响。[/*]
 [*][url=https://www.nexusmods.com/survivallog/mods/61]Exiled's Toolkit[/url] 0.38.0 或更新版本。没有它本模组不会加载。它把 Cooking Hub 的消息显示为弹出提示，并让在 Mod Manager 的模组界面修改的设置无需重启游戏即可生效。[/*]
+[*]可选：[url=https://www.nexusmods.com/survivallog/mods/75]Storage Hub[/url]。打开它的背包栏后，图片菜单会在左侧显示你的背包，并标亮所选菜需要的食材。未安装 Storage Hub 时不受影响。[/*]
 [*]可选：[url=https://www.nexusmods.com/survivallog/mods/73]Mod Manager[/url]。装了它，可以在游戏里它的「模组」界面修改每项设置，并看到每项的说明，不用打开配置文件。[/*]
 [/list]
 

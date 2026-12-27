@@ -17,6 +17,12 @@ Settings live in `BepInEx\config\com.dev.survivallog.cookinghub.cfg`, created th
 | --- | --- | --- |
 | `UiScale` | `0` | The size of Cooking Hub's tabs and recipe book on the cooking screen, in percent, from 75 to 200. At `0` they use the UI size set in Exiled's Toolkit (its `UiScale`). If the cooking screen wouldn't fit in the window at this size, the book shrinks until it does. |
 
+## Screen
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `NewLayout` | `false` | The cooking screen shows Cooking Hub's picture menu: a card with a big picture for every dish, filters, and tabs for the chosen dish, the pot and your pantry. When `false`, the cooking screen looks the way it always has. Applies right away, even with the screen open. |
+
 ## Diagnostics
 
 | Setting | Default | What it does |

@@ -69,6 +69,15 @@ public class CookQueueTests
     }
 
     [Fact]
+    public void Clearing_one_stove_leaves_the_other_stoves_queue()
+    {
+        var queue = CookQueue.Empty.Add(Stove, PorkRice).Add(Stove, PorkRice).Add(Stove + 1, PorkRice).Clear(Stove);
+
+        Assert.Empty(queue.For(Stove));
+        Assert.Equal(new[] { PorkRice }, queue.For(Stove + 1));
+    }
+
+    [Fact]
     public void A_dish_the_food_does_not_cover_is_not_queued()
     {
         var kitchen = new FakeGame { Stock = { S(1, Rice) } }.Kitchen();

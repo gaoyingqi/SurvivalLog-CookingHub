@@ -14,4 +14,10 @@ internal interface IKitchenWatch
 
     /// <summary>One frame's slice of the cookbook read, if one is under way.</summary>
     void AdvanceCatalog();
+
+    /// <summary>True while the picture menu is on: a kitchen read then also takes the needs and the cookers.</summary>
+    bool ReadsPictureMenu { get; set; }
+
+    /// <summary>The player's five needs alone, or null with no game loaded.</summary>
+    Core.PlayerStats? ReadStats();
 }

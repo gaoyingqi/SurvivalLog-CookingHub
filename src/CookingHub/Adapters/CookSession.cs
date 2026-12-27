@@ -31,6 +31,10 @@ internal sealed class CookSession
     private bool _isShowingOdds = true;
     private bool _isShowingUnlearned;
     private bool _isPuttingDishesAway;
+    private bool _isPictureMenu;
+
+    /// <summary>The last kitchen sent while the picture menu is on, so a change of needs alone is sent without reading the kitchen again.</summary>
+    private Kitchen? _menuKitchen;
 
     private readonly OverlayDelta _delta = new();
     private ulong? _shownPrint;
@@ -69,15 +73,20 @@ internal sealed class CookSession
     private static bool IsChinese => GameLanguage.IsChinese();
 
     /// <summary>Called on the main thread at start and after each settings change; the page hears them at the next refresh.</summary>
-    public void UseSettings(bool isSpoilingFirst, bool isShowingOdds, bool isPuttingDishesAway, bool isShowingUnlearned)
+    public void UseSettings(bool isSpoilingFirst, bool isShowingOdds, bool isPuttingDishesAway, bool isShowingUnlearned, bool isPictureMenu)
     {
         _isSpoilingFirst = isSpoilingFirst;
         _isShowingOdds = isShowingOdds;
         _isShowingUnlearned = isShowingUnlearned;
 
         if (isPuttingDishesAway && !_isPuttingDishesAway) _dishSweep.Ask();
+        // The catalog carries more per recipe while the picture menu is on, so it goes again either way.
+        if (isPictureMenu != _isPictureMenu) _sentCatalog = null;
 
         _isPuttingDishesAway = isPuttingDishesAway;
+        _isPictureMenu = isPictureMenu;
+        _watch.ReadsPictureMenu = isPictureMenu;
+        _menuKitchen = null;
         ForgetSent();
     }
 
@@ -125,6 +134,23 @@ internal sealed class CookSession
         var isHurried = _startUntil > 0f || !_wasStoveRead || _wasHotPot;
 
         if (_pace.IsDue(now, isHurried, _watch.ScreenStamp())) Refresh(now);
+        else if (StatSignals.TakeChanged()) SendNeeds();
+    }
+
+    /// <summary>
+    /// A need changed while nothing else did: the needs alone are read, and the last kitchen goes again with them only
+    /// when they moved by a whole point. The kitchen is not read again for it.
+    /// </summary>
+    private void SendNeeds()
+    {
+        if (!_isPictureMenu || _menuKitchen == null) return;
+
+        var stats = _watch.ReadStats();
+
+        if (stats == null || stats.IsSame(_menuKitchen.Stats)) return;
+
+        _menuKitchen = _menuKitchen with { Stats = stats };
+        SendOverlay(_menuKitchen);
     }
 
     /// <summary>The game's cooking screen opening or closing is read at once, so the station view is drawn without waiting.</summary>
@@ -309,12 +335,27 @@ internal sealed class CookSession
             case PageCommand.Unqueue unqueue:
                 Press($"unqueue {unqueue.RecipeId}", () => PressQueue(unqueue.RecipeId, false));
                 break;
+            case PageCommand.ClearQueue:
+                Press("clear queue", ClearQueue);
+                break;
+            case PageCommand.Trade trade:
+                Press($"trade {trade.InstanceId} for {trade.ItemId}", () => CookRun.Trade(_game, trade.InstanceId, trade.ItemId, IsChinese));
+                break;
             default:
                 throw new InvalidOperationException("unhandled page command " + command);
         }
     }
 
     /// <summary>Adds a dish to the open stove's queue, or takes one off; the queue is tried at once, not at the next tick.</summary>
+    private Pressed ClearQueue()
+    {
+        if (_game.Read() is not CookRead.Ready { Kitchen.Stove: { } stove }) return new Pressed(false, Texts.NoStove.Pick(IsChinese));
+
+        _queue = _queue.Clear(stove.FurnitureId);
+
+        return new Pressed(true, Texts.QueueCleared.Pick(IsChinese));
+    }
+
     private Pressed PressQueue(int recipeId, bool isAdding)
     {
         if (_game.Read() is not CookRead.Ready { Kitchen: { Stove: { } stove } kitchen }) return new Pressed(false, Texts.NoStove.Pick(IsChinese));
@@ -410,13 +451,15 @@ internal sealed class CookSession
             var last = _last.For(stove.FurnitureId);
             var speedup = _cookSpeedup();
 
-            print = OverlayPrint.Of(kitchen, _isShowingOdds, _isSpoilingFirst, _queue, last, start, _isShowingUnlearned, speedup);
+            print = OverlayPrint.Of(kitchen, _isShowingOdds, _isSpoilingFirst, _queue, last, start, _isShowingUnlearned, speedup, _isPictureMenu);
+            _menuKitchen = _isPictureMenu ? kitchen : null;
 
             if (print == _shownPrint) return;
 
             var reserved = _queue.IsEmpty ? null : Reservation.Of(kitchen, _queue, _isSpoilingFirst, stove.SlotsByUnit);
+            var extras = new StationExtras(last, start, _queue.For(stove.FurnitureId), reserved, speedup);
 
-            overlay = CookView.Overlay(kitchen, stove, _isShowingOdds, new StationExtras(last, start, _queue.For(stove.FurnitureId), reserved, speedup), _isShowingUnlearned);
+            overlay = CookView.Overlay(kitchen, stove, _isShowingOdds, extras, _isShowingUnlearned, _isPictureMenu);
         }
         else
         {
@@ -461,7 +504,7 @@ internal sealed class CookSession
     private void SendCatalog(Cookbook book)
     {
         if (ReferenceEquals(book, _sentCatalog)) return;
-        if (_page.Catalog(CatalogView.Write(book))) _sentCatalog = book;
+        if (_page.Catalog(CatalogView.Write(book, _isPictureMenu))) _sentCatalog = book;
     }
 
     /// <summary>

@@ -314,12 +314,20 @@
 
     if (station.tab === 'unlearned' && !overlay.unlearned) station.tab = 'book';
 
-    if (section && list) {
-      sizeBook(doc, win, section.parentNode);
-      hideGameFilters(doc, true);
-      drawBar(doc, section, list);
-      drawBookRows(doc, win, list);
-      drawView(doc, section, win);
+    if (isMenuShown()) {
+      if (section) sizeBook(doc, win, section.parentNode);
+
+      openMenu(doc, win);
+    } else {
+      closeMenu(doc);
+
+      if (section && list) {
+        sizeBook(doc, win, section.parentNode);
+        hideGameFilters(doc, true);
+        drawBar(doc, section, list);
+        drawBookRows(doc, win, list);
+        drawView(doc, section, win);
+      }
     }
 
     drawStoveLine(doc);
@@ -333,6 +341,7 @@
     if (!doc.__chStation) return;
 
     doc.__chStation = false;
+    closeMenu(doc);
     bookDrawn.list = null;
     doc.querySelectorAll('.' + OURS).forEach(function (node) { node.remove(); });
     doc.__chHover = null;
@@ -749,7 +758,11 @@
   function actions(doc, dish, isLoadable) {
     var column = make(doc, 'div', 'ch-acts ' + OURS);
 
-    if (isLoadable) column.appendChild(pageButton(doc, 'span', 'st-fill', say('load'), function () { sendAction('fill|' + dish.id); }));
+    if (isLoadable) column.appendChild(pageButton(doc, 'span', 'st-fill', say('load'), function () {
+      sendAction('fill|' + dish.id);
+
+      if (menu) showPot();
+    }));
     if (isFree(dish) && !overlay.queueFull) column.appendChild(pageButton(doc, 'span', 'ch-x', say('queue'), function () { sendAction('queue|' + dish.id); }));
 
     return column;
@@ -828,10 +841,10 @@
 
   // Puts the rows in the view in order, keeping each node whose key it had last time and making only the new ones.
   // A key is everything the row is drawn from, so a kept row is already right.
-  function placeRows(doc, view, rows) {
+  function placeRows(doc, view, rows, tab) {
     var before = view.__chRows || {};
     var now = {};
-    var prefix = station.tab + ':' + catVersion + ':' + (overlay.queueFull ? 1 : 0) + ':' + (overlay.cooking ? 1 : 0) + ':';
+    var prefix = (tab || station.tab) + ':' + catVersion + ':' + (overlay.queueFull ? 1 : 0) + ':' + (overlay.cooking ? 1 : 0) + ':';
 
     rows.forEach(function (row, at) {
       var key = prefix + row[0];
@@ -1203,7 +1216,7 @@
 
   // Refills the pot with the dish this stove last started and starts it again: only while it stands empty and idle.
   function drawRepeat(doc) {
-    var actions = heldPart(doc, '__chActions', '.action-buttons');
+    var actions = menu ? menu.strip.children[2] : heldPart(doc, '__chActions', '.action-buttons');
     var isShown = overlay.last != null && !overlay.cooking && overlay.potEmpty;
 
     keepDrawn(doc, 'ch-repeat', isShown + ':' + catVersion + ':' + overlay.last, actions, null, isShown && function () {
@@ -1444,6 +1457,1505 @@
     node.__chPress = function () { sendAction((n.kind === 'season' ? 'add' : 'swap') + '|' + n.item); };
 
     return node;
+  }
+
+  // ---------- the picture menu ----------
+
+  // With [Screen] NewLayout on, the plugin adds "layout" to the overlay and the cooking screen gets a grid of dish
+  // tiles, one column on its right for the chosen dish or the pot, a strip along the bottom for what cooks now and
+  // next, and the bag column from Storage Hub on the left when it offers one.
+  // Everything is drawn once per animation frame at most, and only the parts whose data changed.
+  var MENU_STYLE_ID = 'ch-menu-style';
+  var MENU_ON = 'ch-menu-on';
+  var BAG_COLUMN_ON = 'ch-bagcol-on';
+  var GAME_BAG = 'ch-gamebag';
+  // The game's bag and pot panels, which have no class to place them by, and the screen while the pot tab is up.
+  var BAG_BOX = 'ch-bag';
+  var POT_BOX = 'ch-potbox';
+  var POT_SIDE = 'ch-potside';
+  var POT_NOTE_ID = 'ch-potnote';
+  var SWAP_ID = 'ch-swap';
+  // Tiles built before the grid is scrolled; the marker under the grid asks for the next batch as it comes into view.
+  var MENU_BATCH = 40;
+  // The chips next to the search, each with how many dishes it shows and, for the first four, the mark its tiles wear.
+  var MENU_FILTERS = [['cook', 'fCanCook', 'ready'], ['near', 'fNear', 'near'], ['short', 'fShort', 'short'], ['locked', 'fLocked', 'locked'], ['fav', 'fFav', 'fav'], ['new', 'fNew', ''], ['notmade', 'fNotMade', '']];
+  var SIDE_TABS = [['dish', 'tabDish'], ['pot', 'tabPot'], ['pantry', 'tabPantry']];
+  // The most food type icons a mix shows on its tile, and the stats a tile has room for.
+  var TILE_TYPES = 3;
+  var TILE_STATS = 3;
+  // Food that spoils within this many hours puts a clock on its dish; within the first number it is red.
+  var SPOILS_NOW = 24;
+  var SPOILS_SOON = 72;
+  // The colour of each stat, by its index into gives. The colour of each food type, by its id, and the dark mix of it
+  // behind a picture.
+  var STAT_COLOR = ['#ff9d3c', '#c792f5', '#ffd94a', '#48cfb4', '#ff6470'];
+  var TYPE_COLOR = { 1: '#e0ad4f', 2: '#e0694f', 3: '#ead9a0', 4: '#4fa8dc', 5: '#73bd55', 6: '#e8699b', 7: '#c58be0', 8: '#cbb58f', 9: '#3fbfae', 10: '#c9793f', 11: '#b98f6a' };
+  var TYPE_TINT = { 1: '#6a5230', 2: '#6a3930', 3: '#6e664c', 4: '#335467', 5: '#405b30', 6: '#693a4c', 7: '#5c4862', 8: '#62583f', 9: '#2d5b52', 10: '#614029', 11: '#5b4939' };
+  var MARKS = {
+    ready: ['#74d162', [['path', { d: 'M3 6.4 5.2 8.6 9.2 3.8', fill: 'none', stroke: '#10240b', 'stroke-width': '1.8' }]]],
+    short: ['#ff6b57', [['path', { d: 'M3.6 3.6 8.4 8.4M8.4 3.6 3.6 8.4', fill: 'none', stroke: '#3a0f08', 'stroke-width': '1.7' }]]],
+    near: ['#ffb02e', [['path', { d: 'M4.6 4.2 6.3 3V9.2', fill: 'none', stroke: '#3a2405', 'stroke-width': '1.6' }]]],
+    locked: ['#7f858d', [['path', { d: 'M3.6 5.6h4.8v3.4H3.6zM4.6 5.6V4.4a1.4 1.4 0 0 1 2.8 0v1.2', fill: 'none', stroke: '#17130f', 'stroke-width': '1.2' }]]],
+    fav: ['#ffc933', [['path', { d: 'M6 2.4 7.1 4.8 9.7 5.1 7.8 6.9 8.3 9.5 6 8.2 3.7 9.5 4.2 6.9 2.3 5.1 4.9 4.8z', fill: '#4a3405' }]]]
+  };
+  // A press that moved further than this was a drag.
+  var DRAG_PX = 4;
+
+  // A small drawing as a CSS picture, so a tile needs no element for it. circle puts a disc of that colour behind it.
+  function cssIcon(shapes, color, circle) {
+    var parts = shapes.map(function (shape) {
+      var names = Object.keys(shape[1]);
+
+      return '<' + shape[0] + names.map(function (name) { return ' ' + name + '="' + String(shape[1][name]).replace('currentColor', color) + '"'; }).join('') + '/>';
+    });
+
+    return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 12 12">' + (circle ? '<circle cx="6" cy="6" r="6" fill="' + circle + '"/>' : '') + parts.join('') + '</svg>') + '")';
+  }
+
+  // The frame: the bag, 672 of dishes, 400 for the dish or the pot (the widest pot the game has fits in 400). --chz is
+  // the zoom of [Screen] size, which grows the menu's own parts, so the frame grows with it.
+  var MENU_CSS = [
+    '.cooking-system.ch-menu-on{--chz:1;display:grid;grid-template-columns:auto calc(672px*var(--chz)) max(400px,calc(400px*var(--chz)));grid-template-rows:auto auto minmax(0,1fr) auto;gap:0;padding:0;width:max-content;height:max(814px,calc(814px*var(--chz)))!important;min-height:0!important;box-sizing:border-box;overflow:hidden;background:#17130f;border:1px solid #ffffff1c;border-radius:14px;box-shadow:none;color:#f4efe6}',
+    '.cooking-system.ch-menu-on::before{display:none}',
+    '.cooking-system.ch-menu-on #recipePanelTitle,.cooking-system.ch-menu-on #dishFilterBox,.cooking-system.ch-menu-on #recipeSection{display:none!important}',
+    '.cooking-system.ch-menu-on>.panel{border:0;border-radius:0;box-shadow:none;box-sizing:border-box;min-height:0}',
+    '.cooking-system.ch-menu-on>.ch-bag{grid-column:1;grid-row:1/5;background:#1b2024}',
+    '.cooking-system.ch-bagcol-on>.ch-gamebag{display:none!important}',
+    '.cooking-system.ch-menu-on>.ch-bagcol{grid-column:1;grid-row:1/5;width:410px;box-sizing:border-box;padding:12px 10px;overflow:hidden;contain:content;background:#1b2024;border-right:1px solid #ffffff1c}',
+    '.cooking-system.ch-menu-on>.ch-potbox{grid-column:3;grid-row:2;width:auto!important;padding:10px 8px 0;background:#211b16;border-left:1px solid #ffffff1c}',
+    '.cooking-system.ch-menu-on>.right-panel{grid-column:3;grid-row:3;width:auto!important;padding:8px 8px 12px;background:#211b16;border-left:1px solid #ffffff1c;overflow:hidden}',
+    // The pot with its fuel, what it makes and the Cook button share one column, so the game's gaps are smaller here and
+    // the list of what it makes takes the height that is left.
+    '.ch-potbox .panel-title{font-size:14px;letter-spacing:0;margin-bottom:8px;padding-right:30px;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-shadow:none}.ch-potbox .panel-title #workbenchNameDisplay{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px!important;text-shadow:none!important}',
+    '.ch-potbox .pot-capacity-bar{margin-bottom:8px}.ch-potbox .fuel-section{margin-top:8px;padding-top:8px}.ch-potbox .fuel-queue{padding:5px 8px;min-height:0}',
+    '.ch-menu-on .bottom-controls{flex:1 1 0;min-height:0;margin:0;gap:6px}.ch-menu-on .pot-sec{flex:1 1 0;min-height:0;display:flex;flex-direction:column}.ch-menu-on .pot-head{margin-bottom:4px}',
+    '.cooking-system.ch-menu-on .prediction-list{height:auto!important;flex:1 1 0;min-height:0}',
+    '.ch-menu-on .warning-box{min-height:0}.ch-menu-on .warning-box:empty,.ch-menu-on .progress-container{display:none!important}.ch-menu-on .cook-btn{padding:10px}',
+    '.cooking-system.ch-menu-on:not(.ch-potside)>.ch-potbox,.cooking-system.ch-menu-on:not(.ch-potside)>.right-panel{visibility:hidden;pointer-events:none}',
+    '.ch-menu{grid-column:2;grid-row:1/4;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;padding:12px 12px 0;overflow:hidden;contain:content;background:#17130f}',
+    '.ch-tabs{grid-column:3;grid-row:1;display:flex;gap:4px;padding:10px 14px 0;background:#211b16;border-left:1px solid #ffffff1c;zoom:var(--chz)}',
+    '.ch-tabs .ch-tab{flex:1 1 0;height:36px;line-height:36px;text-align:center;font-size:13px;color:#a9a196;border-bottom:2px solid #ffffff1c;cursor:pointer}',
+    '.ch-tabs .ch-tab:hover{color:#f4efe6}.ch-tabs .ch-tab.ch-on{color:#ffc933;border-color:#ffc933;font-weight:bold}',
+    '.ch-mrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ch-mrow.ch-cats{flex-wrap:nowrap;gap:4px}',
+    '.ch-menu .ch-search{flex:1 1 150px;min-width:0;width:auto;height:30px;box-sizing:border-box;margin:0;padding:0 10px;border-radius:8px;background:#0e0b09;border:1px solid #ffffff1c;color:#f4efe6;font-size:13px}',
+    '.ch-menu .ch-chip{display:inline-flex;align-items:center;gap:5px;height:30px;box-sizing:border-box;margin:0;padding:0 10px;border:0;border-radius:15px;background:#2c251e;color:#d9cfc0;font-size:12px;cursor:pointer}',
+    '.ch-menu .ch-chip:hover,.ch-menu .ch-chip.ch-cat:hover{background:#40372d}',
+    '.ch-menu .ch-chip.ch-on{background:#ffc933;color:#17110a}.ch-menu .ch-chip em{font-style:normal;font-weight:bold}',
+    '.ch-menu .ch-chip.ch-cat{flex:1 1 0;min-width:0;height:46px;flex-direction:column;justify-content:center;gap:2px;padding:0 2px;border-bottom:2px solid #ffc933;border-radius:8px;font-size:11px}',
+    '.ch-cat img{width:20px;height:20px}.ch-cat span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.ch-menu .ch-chip.ch-cat.ch-on{background:#51442f;color:#fff}',
+    '.ch-mark{width:14px;height:14px;background-size:14px 14px}',
+    '.ch-menu .ch-chip.ch-sort{width:30px;padding:0;justify-content:center}.ch-menu .ch-chip.ch-word{width:auto;padding:0 10px}.ch-sort svg{width:14px;height:14px}',
+    '.ch-pick{background:#ffc933;color:#17110a;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:bold;cursor:pointer}',
+    '.ch-mscroll{flex:1 1 0;min-height:0;overflow-y:auto;contain:strict;padding-bottom:10px}',
+    '.ch-mscroll::-webkit-scrollbar,.ch-sbody::-webkit-scrollbar{width:6px}.ch-mscroll::-webkit-scrollbar-thumb,.ch-sbody::-webkit-scrollbar-thumb,.ch-next::-webkit-scrollbar-thumb{background:#5a4d3e;border-radius:3px}.ch-next::-webkit-scrollbar{height:5px}',
+    '.ch-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-right:6px}',
+    '.ch-more{height:1px}',
+    '.ch-tile{position:relative;height:172px;box-sizing:border-box;border-radius:10px;border:2px solid #3a3128;background:#2c251e;cursor:pointer;contain:strict;color:#f4efe6;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:0 7px}',
+    '.ch-tile:hover{border-color:#6b5c49}',
+    '.ch-tile.ch-ready{border-color:#4d7f41}.ch-tile.ch-ready:hover{border-color:#74d162}',
+    '.ch-tile.ch-locked{color:#a9a196}.ch-tile.ch-locked img,.ch-tile.ch-short img{opacity:.55}',
+    '.ch-tile.ch-sel,.ch-tile.ch-sel:hover{border-color:#fff}',
+    '.ch-tile.ch-off{display:none}',
+    '.ch-tile img{flex:none;width:100%;height:98px;box-sizing:border-box;padding:12px 0;object-fit:contain;background:#40372d}',
+    Object.keys(TYPE_TINT).map(function (id) { return '.ch-tile.ch-k' + id + ' img{background:' + TYPE_TINT[id] + '}'; }).join(''),
+    '.ch-tile b{flex:none;width:100%;height:32px;box-sizing:border-box;margin:7px 0 5px;padding:0 6px;font-size:12px;line-height:16px;text-align:center;overflow:hidden}',
+    '.ch-tile i{height:16px;line-height:16px;padding-left:16px;font-style:normal;font-size:12px;font-variant-numeric:tabular-nums;background-repeat:no-repeat;background-position:0 1px;background-size:14px 14px}',
+    '.ch-tile i:empty{display:none}.ch-tile i.ch-types{display:block;padding:0;background-size:16px 16px}',
+    GIVES_SHOWN.map(function (stat) { return '.ch-tile .ch-s' + stat[0] + '{color:' + STAT_COLOR[stat[0]] + ';background-image:' + cssIcon(stat[2], STAT_COLOR[stat[0]]) + '}'; }).join(''),
+    '.ch-tile::after{content:"";position:absolute;top:6px;right:6px;width:18px;height:18px;background-size:18px 18px}',
+    ['ready', 'near', 'short', 'locked'].map(function (mark) { return '.ch-tile.ch-' + mark + '::after,.ch-mark.ch-m' + mark + '{background-image:' + cssIcon(MARKS[mark][1], '', MARKS[mark][0]) + '}'; }).join(''),
+    '.ch-mark.ch-mfav{background-image:' + cssIcon(MARKS.fav[1], '', MARKS.fav[0]) + '}',
+    '.ch-tile[data-time]::before{content:attr(data-time);position:absolute;top:6px;left:6px;padding:0 6px;border-radius:8px;font-size:11px;line-height:16px;font-weight:bold;background:#ffb02e;color:#2a1a04}',
+    '.ch-tile.ch-now::before{background:#ff6b57;color:#2d0a05}',
+    '.ch-tile b[data-new]::before{content:attr(data-new);position:absolute;top:78px;right:6px;padding:0 6px;border-radius:8px;font-size:11px;line-height:16px;background:#69b7f5;color:#081c2c}',
+    '.ch-tile.ch-fav b::after{content:"\\2605";position:absolute;top:76px;left:7px;color:#ffc933;font-size:16px;line-height:18px}',
+    '.ch-others{margin-right:6px}.ch-ohead{margin-top:10px!important}',
+    '.ch-orow{display:flex;flex-direction:column;gap:2px;margin-top:6px;padding:6px 9px;border-radius:8px;cursor:pointer;background:#2c251e;border:2px solid #3a3128;font-size:12px;color:#f4efe6}',
+    '.ch-orow.ch-sel{border-color:#fff}.ch-orow span{color:#a9a196;font-size:11px}',
+    '#ch-side{grid-column:3;grid-row:2/4;z-index:1;display:flex;flex-direction:column;gap:10px;min-height:0;padding:12px 14px;overflow:hidden;contain:content;background:#211b16;border-left:1px solid #ffffff1c;zoom:var(--chz)}',
+    '.ch-potside>#ch-side{display:none}',
+    '.ch-needs{display:grid;grid-template-columns:16px 1fr 78px;gap:6px 8px;align-items:center;font-size:12px;color:#d9cfc0}',
+    '.ch-needs svg{width:14px;height:14px}',
+    '.ch-nbar{position:relative;height:10px;border-radius:5px;background:#0e0b09;overflow:hidden}',
+    '.ch-nbar i{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:left;transform:scaleX(0)}',
+    '.ch-nbar .ch-nfill{background:currentColor}.ch-nbar .ch-ngain{background:#74d162}',
+    '.ch-nnum{font-variant-numeric:tabular-nums;white-space:nowrap}.ch-nnum em{font-style:normal;font-weight:bold;color:#74d162;margin-left:5px}',
+    '.ch-stop,.ch-sbody{display:flex;flex-direction:column;gap:8px}.ch-stop:empty{display:none}',
+    '.ch-sbody{flex:1 1 0;min-height:0;overflow-y:auto;contain:content}',
+    '.ch-dhead{display:flex;align-items:center;gap:12px}.ch-dpic{position:relative;flex:none;width:84px;height:84px}.ch-dpic img{position:absolute;left:12px;top:12px;width:60px;height:60px}.ch-dpic svg{width:84px;height:84px;transform:rotate(-90deg)}',
+    '.ch-dhead b{flex:1;min-width:0;font-size:17px;line-height:21px;color:#f4efe6}',
+    '.ch-star{font-size:22px;cursor:pointer;color:#ffc933;padding:0 4px}',
+    '.ch-foods{display:flex;flex-wrap:wrap;gap:6px}.ch-foods span{width:46px;height:46px;box-sizing:border-box;border-radius:8px;border:2px solid #4d7f41;background:#0e0b09;display:flex;align-items:center;justify-content:center}.ch-foods span.ch-want{border-color:#ff6b57}.ch-foods img{width:34px;height:34px}',
+    '#ch-side .ch-acts{display:flex;flex-direction:row;gap:8px;margin:2px 0 0}#ch-side .ch-acts>span{flex:1 1 0;height:38px;line-height:38px;margin:0;padding:0 8px;box-sizing:border-box;border:0;border-radius:8px;text-align:center;font-size:13px;font-weight:bold;background:#40372d;color:#f4efe6;cursor:pointer}#ch-side .ch-acts>span.st-fill{background:#ffc933;color:#17110a}',
+    '.ch-rule{font-size:12px;line-height:16px;color:#a9a196}',
+    '#ch-potnote{display:flex;flex-direction:column;gap:4px;margin:0 0 8px;font-size:12px}',
+    '.ch-warn{color:#2a1a04;background:#ffb02e;border-radius:6px;padding:5px 8px;font-weight:bold;font-size:12px}',
+    '.ch-info{color:#f4efe6;background:#40372d;border-radius:6px;padding:5px 8px}',
+    '#ch-swap{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:4px;padding:8px;border-radius:10px;background:#2c251e;border:2px solid #ffc933;display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:#f4efe6}',
+    '#ch-swap .ch-sub{width:100%;color:#d9cfc0;opacity:1}',
+    '#ch-swap .ch-chip{background:#40372d;color:#f4efe6;border-color:#ffffff1c}#ch-swap .ch-chip img{width:16px;height:16px;vertical-align:middle;margin-right:4px}',
+    '.ch-strip{grid-column:2/4;grid-row:4;display:flex;align-items:stretch;gap:12px;height:88px;box-sizing:border-box;padding:12px;overflow:hidden;contain:content;background:#14100d;border-top:1px solid #ffffff1c;font-size:12px;color:#d9cfc0;zoom:var(--chz)}',
+    '.ch-run{flex:none;width:272px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:10px;background:#2c251e}.ch-run img,.ch-qd img{width:40px;height:40px;flex:none}',
+    '.ch-run>div{flex:1;min-width:0}.ch-run b,.ch-qd b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f4efe6;font-size:13px}',
+    '.ch-run .ch-nbar{display:block;height:8px;margin-top:7px}.ch-run .ch-nfill{color:#ffc933}',
+    '.ch-stopbtn{flex:none;padding:7px 12px;border-radius:8px;background:#ff6b57;color:#2d0a05;font-weight:bold;cursor:pointer}',
+    '.ch-next{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden}',
+    '.ch-qd{flex:none;width:172px;height:58px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:10px;background:#2c251e}.ch-qd>div{flex:1;min-width:0}.ch-qd span{color:#a9a196;font-size:11px}.ch-qd.ch-wait span{color:#ffb02e}.ch-qd i{flex:none;width:20px;height:20px;line-height:20px;text-align:center;border-radius:10px;font-style:normal;background:#40372d;cursor:pointer}',
+    '.ch-sacts{flex:none;display:flex;flex-direction:column;justify-content:center;gap:6px;width:170px}.ch-sacts:empty{display:none}.ch-sacts .ch-btn2,.ch-sacts .ch-x{margin:0;padding:0 8px;height:28px;line-height:28px;box-sizing:border-box;border:0;border-radius:8px;background:#40372d;color:#f4efe6;font-size:12px;font-weight:normal;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}'
+  ].join('\n');
+
+  // What the player chose in the menu; the version counts up with each choice. The search and the sort are the
+  // station's, so they carry over when the setting is turned off.
+  var menuChoice = { category: 'all', filter: 'all', selected: 0, isOthersOpen: false, side: 'dish', pick: 0, pickName: '', version: 0 };
+  // The screen the menu is on and everything it drew there, or null while no screen shows it.
+  var menu = null;
+
+  // A hot pot keeps the game's hot pot readout, so it gets the usual screen.
+  function isMenuShown() {
+    return !!overlay.layout && !(overlay.stove && overlay.stove.hotPot);
+  }
+
+  // Runs at every page check, so it only checks that the menu is still on this screen and asks for a draw when what
+  // it is drawn from changed.
+  function openMenu(doc, win) {
+    if (menu && (menu.doc !== doc || !menu.panel.isConnected)) closeMenu(menu.doc);
+
+    if (!menu) {
+      var screen = doc.getElementById('cookingSystem');
+
+      if (!screen) return;
+
+      menu = mountMenu(doc, win, screen);
+    }
+
+    keepBagColumn();
+    noticeMenu();
+    moveProgress();
+  }
+
+  function noticeMenu() {
+    var key = overlayVersion + ':' + menuChoice.version + ':' + menu.gameVersion + ':' + menu.limit;
+
+    if (menu.key === key) return;
+
+    menu.key = key;
+    askForDraw();
+  }
+
+  // Many changes in one frame draw once.
+  function askForDraw() {
+    if (!menu || menu.frame) return;
+
+    if (typeof window.requestAnimationFrame !== 'function') {
+      drawMenu();
+
+      return;
+    }
+
+    menu.frame = window.requestAnimationFrame(drawMenu);
+  }
+
+  function chooseMenu(change, isNewList) {
+    change();
+    menuChoice.version++;
+
+    if (isNewList && menu) {
+      menu.limit = MENU_BATCH;
+      menu.scroll.scrollTop = 0;
+    }
+
+    refreshPages();
+  }
+
+  function mountMenu(doc, win, screen) {
+    var potGrid = doc.getElementById('mainPotGrid');
+    var state = {
+      doc: doc,
+      win: win,
+      screen: screen,
+      potPanel: childHolding(screen, potGrid),
+      bagPanel: childHolding(screen, doc.getElementById('backpackGrid')),
+      potGrid: potGrid,
+      panel: make(doc, 'div', 'ch-menu'),
+      cats: make(doc, 'div', 'ch-mrow ch-cats'),
+      find: make(doc, 'div', 'ch-mrow'),
+      search: make(doc, 'input', 'ch-search'),
+      filters: make(doc, 'div', 'ch-mrow'),
+      sorts: make(doc, 'div', 'ch-mrow'),
+      pickRow: make(doc, 'div', 'ch-mrow'),
+      scroll: make(doc, 'div', 'ch-mscroll'),
+      grid: make(doc, 'div', 'ch-grid'),
+      marker: make(doc, 'div', 'ch-more'),
+      others: make(doc, 'div', 'ch-others'),
+      tabs: make(doc, 'div', 'ch-tabs'),
+      side: buildSide(doc),
+      strip: buildStrip(doc),
+      tiles: {},
+      keys: {},
+      frame: 0,
+      key: '',
+      limit: MENU_BATCH,
+      hasMore: false,
+      gameVersion: 0,
+      list: [],
+      byId: {},
+      listKey: '',
+      column: null,
+      swap: null,
+      isTyping: false,
+      down: null
+    };
+
+    etk.addStyle(doc, MENU_STYLE_ID, MENU_CSS);
+    leaveBook(doc);
+    screen.classList.add(MENU_ON);
+    state.search.setAttribute('placeholder', say('searchFood'));
+    state.search.value = station.search;
+    state.find.appendChild(state.search);
+    state.find.appendChild(state.sorts);
+    state.panel.appendChild(state.cats);
+    state.panel.appendChild(state.find);
+    state.panel.appendChild(state.filters);
+    state.panel.appendChild(state.pickRow);
+    state.scroll.appendChild(state.grid);
+    state.scroll.appendChild(state.marker);
+    state.scroll.appendChild(state.others);
+    state.panel.appendChild(state.scroll);
+    [state.panel, state.tabs, state.side, state.strip].forEach(function (part) { screen.appendChild(part); });
+
+    if (state.potPanel) state.potPanel.classList.add(POT_BOX);
+    if (state.bagPanel) state.bagPanel.classList.add(BAG_BOX);
+
+    // Food waiting in the pot, or a dish cooking there, is what the player came back for.
+    menuChoice.side = overlay.cooking || !overlay.potEmpty ? 'pot' : 'dish';
+    menuChoice.wasCooking = !!overlay.cooking;
+    sizeMenu(win, state);
+    wrapRenderer(state);
+    watchGrid(state);
+    listenOnScreen(state);
+    window.addEventListener('slbagcolumn', onBagColumnChange);
+
+    return state;
+  }
+
+  // The menu is sized like the book, and its zoom is handed to the frame and the parts around it.
+  function sizeMenu(win, state) {
+    etk.size(state.panel, {
+      mod: UI_SIZE_NAME,
+      fit: state.screen,
+      pageFits: true,
+      onZoom: function (zoom) {
+        var value = String(zoom || 1);
+
+        if (state.zoom === value) return;
+
+        state.zoom = value;
+        state.screen.style.setProperty('--chz', value);
+        askForDraw();
+      }
+    });
+  }
+
+  // The game fits its page to the window on resize, and that restyles the whole page twice. So it is asked only when
+  // the frame has a new size, and before the dishes are drawn.
+  function fitFrame() {
+    var key = [menu.zoom, menu.column && menu.column.handle ? 1 : 0].join(':');
+
+    if (menu.fitKey === key) return;
+
+    menu.fitKey = key;
+    refit(menu.win);
+  }
+
+  function refit(win) {
+    if (win && typeof win.Event === 'function') win.dispatchEvent(new win.Event('resize'));
+  }
+
+  // The child of the screen that holds node: the game's panels have no ids of their own.
+  function childHolding(screen, node) {
+    var children = screen.children;
+
+    for (var i = 0; node && i < children.length; i++) {
+      if (children[i].contains(node)) return children[i];
+    }
+
+    return null;
+  }
+
+  // What the station drew in the book goes, and the game's hidden list is emptied; it is drawn again when the menu goes.
+  function leaveBook(doc) {
+    var section = doc.getElementById('recipeSection');
+    var list = doc.getElementById('recipeList');
+
+    bookDrawn.list = null;
+
+    if (section) {
+      ['ch-bar', 'ch-view'].forEach(function (name) {
+        var node = firstChildWithClass(section, name);
+
+        if (node) node.remove();
+      });
+    }
+
+    if (list) list.textContent = '';
+  }
+
+  // While the menu shows, the game's dish list stays hidden, so its renderer only keeps the recipes it was handed and
+  // the menu draws from them. The game calls it by its global name, so changing that one name is enough.
+  function wrapRenderer(state) {
+    var win = state.win;
+    var original = win && win.renderRecipeListFromData;
+
+    if (typeof original !== 'function') return;
+
+    state.renderer = original;
+    state.wrapper = function (recipes) {
+      if (state.isClosed) return original.apply(this, arguments);
+
+      if (win.State) win.State.lastRecipes = recipes || [];
+
+      state.gameVersion++;
+
+      if (menu === state) noticeMenu();
+    };
+    win.renderRecipeListFromData = state.wrapper;
+  }
+
+  // The game's list is drawn again from the recipes it last had. Should another script have wrapped the renderer
+  // after this one, ours is left in place and only passes calls through.
+  function restoreRenderer(state) {
+    var win = state.win;
+
+    if (!state.renderer) return;
+
+    state.isClosed = true;
+
+    if (win.renderRecipeListFromData === state.wrapper) win.renderRecipeListFromData = state.renderer;
+
+    try {
+      win.renderRecipeListFromData((win.State && win.State.lastRecipes) || []);
+    } catch (e) {
+      // The screen was dropped; the next one draws its own list.
+    }
+  }
+
+  // More tiles are built as the marker under the grid comes into view. Without an observer every tile is built.
+  function watchGrid(state) {
+    var Observer = (state.win && state.win.IntersectionObserver) || window.IntersectionObserver;
+
+    if (typeof Observer !== 'function') return;
+
+    state.observer = new Observer(function (entries) {
+      var isSeen = entries.some(function (entry) { return entry.isIntersecting; });
+
+      if (!isSeen || !state.hasMore || menu !== state) return;
+
+      state.limit += MENU_BATCH;
+      noticeMenu();
+    }, { root: state.scroll, rootMargin: '0px 0px 300px 0px' });
+    state.observer.observe(state.marker);
+  }
+
+  // The search box and the pot's food are heard on the screen's document while the menu is up, and nowhere else.
+  function listenOnScreen(state) {
+    var doc = state.doc;
+
+    state.onInput = function (e) {
+      if (e.target === state.search) chooseMenu(function () { station.search = state.search.value; }, true);
+    };
+    state.onFocus = function (e) {
+      if (e.target !== state.search) return;
+
+      state.isTyping = e.type === 'focusin';
+      // Typing must not walk the player around, so the game's keys pause while the box has focus.
+      send(state.isTyping ? 'focus|1' : 'focus|0');
+    };
+    state.onDown = function (e) { state.down = { x: e.clientX, y: e.clientY }; };
+    state.onClick = function (e) { clickOnPot(state, e); };
+    doc.addEventListener('input', state.onInput, true);
+    doc.addEventListener('focusin', state.onFocus, true);
+    doc.addEventListener('focusout', state.onFocus, true);
+    doc.addEventListener('mousedown', state.onDown, true);
+    doc.addEventListener('click', state.onClick, true);
+  }
+
+  function closeMenu(doc) {
+    if (!menu || menu.doc !== doc) return;
+
+    var state = menu;
+    var note = doc.getElementById(POT_NOTE_ID);
+
+    menu = null;
+
+    if (state.frame && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(state.frame);
+    if (state.observer) state.observer.disconnect();
+    if (state.isTyping) send('focus|0');
+    if (note) note.remove();
+
+    dropBagColumn(state);
+    closeSwap(state);
+    window.removeEventListener('slbagcolumn', onBagColumnChange);
+    doc.removeEventListener('input', state.onInput, true);
+    doc.removeEventListener('focusin', state.onFocus, true);
+    doc.removeEventListener('focusout', state.onFocus, true);
+    doc.removeEventListener('mousedown', state.onDown, true);
+    doc.removeEventListener('click', state.onClick, true);
+    [state.panel, state.tabs, state.side, state.strip].forEach(function (part) { part.remove(); });
+    [MENU_ON, POT_SIDE].forEach(function (name) { state.screen.classList.remove(name); });
+    state.screen.style.removeProperty('--chz');
+
+    if (state.potPanel) state.potPanel.classList.remove(POT_BOX);
+    if (state.bagPanel) state.bagPanel.classList.remove(BAG_BOX);
+
+    refit(state.win);
+    restoreRenderer(state);
+  }
+
+  function drawMenu() {
+    if (!menu) return;
+
+    menu.frame = 0;
+    fitFrame();
+
+    var list = menuList();
+
+    drawMenuBar(list);
+    drawGrid(list);
+    drawOthers();
+    followCooking();
+    drawSide();
+    drawStrip();
+    drawPotNote();
+    keepSwap();
+    tellColumnNeed();
+  }
+
+  // ---------- the menu's dishes ----------
+
+  // A tile for every row of the game's book, in its order, then the recipes the plugin sends that the book does not
+  // list yet. A recipe this stove can't cook goes in the folded section under the grid instead.
+  function menuList() {
+    var key = overlayVersion + ':' + menu.gameVersion;
+
+    if (menu.listKey === key) return menu.list;
+
+    var dishes = bookById();
+    var others = otherCookerIds();
+    var recipes = (menu.win && menu.win.State && menu.win.State.lastRecipes) || NO_RECIPES;
+    var byId = {};
+    var list = [];
+    var add = function (id, row, dish) {
+      if (byId[id] || others[id]) return;
+
+      byId[id] = { id: id, row: row, dish: dish };
+      list.push(byId[id]);
+    };
+
+    recipes.forEach(function (row) { if (row) add(row.recipeId, row, dishes[row.recipeId]); });
+
+    if (overlay.unlearned) {
+      (overlay.book || []).forEach(function (dish) { if (dish.unlearned) add(dish.id, null, dish); });
+    }
+
+    menu.listKey = key;
+    menu.list = list;
+    menu.byId = byId;
+
+    return list;
+  }
+
+  function otherCookerIds() {
+    var ids = {};
+
+    ((overlay.layout && overlay.layout.others) || []).forEach(function (other) { ids[other.id] = other; });
+
+    return ids;
+  }
+
+  // Green when the player's food covers it, amber when one thing is needed first, red when short, grey when locked.
+  function tileState(entry) {
+    var dish = entry.dish;
+
+    if (!dish || dish.state === 'locked' || (entry.row && entry.row.craftLocked)) return 'locked';
+    if (isFree(dish)) return 'ready';
+    if (dish.state === 'one' || dish.setAside) return 'near';
+
+    return 'short';
+  }
+
+  function isTileShown(entry) {
+    return isInCategory(entry) && isMarked(entry, menuChoice.filter) && matchesSearch(tileName(entry) + ' ' + ((entry.row && entry.row.costText) || ''), entry.dish);
+  }
+
+  // The category buttons, and the item picked in the bag.
+  function isInCategory(entry) {
+    var category = menuChoice.category;
+    var recipe = recipeOf(entry.id);
+
+    if (category === 'mix' && !recipe.mix) return false;
+    if (category.indexOf('type:') === 0 && typesOf(recipe).indexOf(Number(category.slice(5))) < 0) return false;
+
+    return !menuChoice.pick || usesItem(recipe, menuChoice.pick);
+  }
+
+  function isMarked(entry, filter) {
+    if (filter === 'all') return true;
+    if (filter === 'new') return !!(entry.dish && entry.dish.isNew);
+    if (filter === 'notmade') return !(entry.row && entry.row.made);
+    if (filter === 'fav') return !!(entry.row && entry.row.isFav);
+
+    return tileState(entry) === (filter === 'cook' ? 'ready' : filter);
+  }
+
+  function tileName(entry) {
+    return entry.row ? String(entry.row.name) : recipeOf(entry.id).name;
+  }
+
+  // A mix shows the food types it asks for; any other dish the types of the food it names. Worked out once per catalog.
+  function typesOf(recipe) {
+    if (recipe.__chTypes) return recipe.__chTypes;
+
+    var types = [];
+    var add = function (type) { if (type && types.indexOf(type) < 0) types.push(type); };
+
+    (recipe.tags || []).forEach(add);
+
+    if (!types.length) (recipe.uses || []).forEach(function (item) { add(itemOf(item).type); });
+
+    return (recipe.__chTypes = types);
+  }
+
+  function usesItem(recipe, itemId) {
+    return (recipe.uses || []).indexOf(itemId) >= 0 || (recipe.tags || []).indexOf(itemOf(itemId).type) >= 0;
+  }
+
+  // The food types any listed dish shows, for the filter chips.
+  function listTypes(list) {
+    if (menu.typesKey === menu.listKey) return menu.types;
+
+    var types = [];
+
+    list.forEach(function (entry) {
+      typesOf(recipeOf(entry.id)).forEach(function (type) { if (types.indexOf(type) < 0) types.push(type); });
+    });
+
+    menu.typesKey = menu.listKey;
+    menu.types = types.sort(function (a, b) { return a - b; });
+
+    return menu.types;
+  }
+
+  // ---------- the menu's filter bar ----------
+
+  // A chip of the menu: pressed through the page document's one click listener, like every button here.
+  function menuChip(doc, label, onPress) {
+    var chip = make(doc, 'span', 'ch-chip interactive-btn', label);
+
+    chip.setAttribute('data-interactive', '');
+    chip.__chPress = onPress;
+
+    return chip;
+  }
+
+  // The buttons are built again only when the words, the catalog or the food types change; a choice only moves the lit
+  // one, and the counts are written only where a number changed.
+  function drawMenuBar(list) {
+    var doc = menu.doc;
+    var types = listTypes(list);
+    var built = wordsVersion + ':' + catVersion + ':' + types.join(',');
+
+    if (menu.keys.barBuilt !== built) {
+      menu.keys.barBuilt = built;
+      menu.keys.bar = '';
+      menu.keys.counts = '';
+      buildMenuBar(doc, types);
+    }
+
+    drawCounts(list);
+
+    var key = [menuChoice.category, menuChoice.filter, station.sort, menuChoice.pick, menuChoice.pickName].join(':');
+
+    if (menu.keys.bar === key) return;
+
+    menu.keys.bar = key;
+    light(menu.cats, menuChoice.category);
+    light(menu.filters, menuChoice.filter);
+    light(menu.sorts, station.sort);
+    menu.pickRow.textContent = '';
+    setStyle(menu.pickRow, 'display', menuChoice.pick ? '' : 'none');
+
+    if (menuChoice.pick) {
+      var pick = make(doc, 'span', 'ch-pick interactive-btn', say('usesItem', menuChoice.pickName || itemOf(menuChoice.pick).name));
+
+      pick.setAttribute('data-interactive', '');
+      pick.__chPress = function () { chooseMenu(function () { menuChoice.pick = 0; menuChoice.pickName = ''; }, true); };
+      menu.pickRow.appendChild(pick);
+    }
+  }
+
+  function light(row, choice) {
+    kids(row).forEach(function (chip) { setClass(chip, 'ch-chip interactive-btn' + chip.__chMine + (chip.__chChoice === choice ? ' ch-on' : '')); });
+  }
+
+  // How many dishes of the chosen category each filter would show.
+  function drawCounts(list) {
+    var key = menu.listKey + ':' + menuChoice.category + ':' + menuChoice.pick + ':' + catVersion;
+
+    if (menu.keys.counts === key) return;
+
+    menu.keys.counts = key;
+
+    var within = list.filter(isInCategory);
+
+    kids(menu.filters).forEach(function (chip) {
+      setText(chip.__chCount, String(within.filter(function (entry) { return isMarked(entry, chip.__chChoice); }).length));
+    });
+  }
+
+  function barChip(doc, row, choice, mine, title, choose) {
+    var chip = menuChip(doc, null, function () { chooseMenu(choose, true); });
+
+    chip.__chChoice = choice;
+    chip.__chMine = mine;
+    chip.setAttribute('title', title);
+    row.appendChild(chip);
+
+    return chip;
+  }
+
+  function buildMenuBar(doc, types) {
+    menu.search.setAttribute('placeholder', say('searchFood'));
+    [menu.cats, menu.filters, menu.sorts].forEach(function (row) { row.textContent = ''; });
+
+    var addCategory = function (choice, name, iconPath, color) {
+      var chip = barChip(doc, menu.cats, choice, ' ch-cat', name, function () { menuChoice.category = choice; });
+
+      if (iconPath) {
+        var icon = make(doc, 'img');
+
+        icon.setAttribute('src', fromRoot(iconPath));
+        chip.appendChild(icon);
+      }
+
+      setStyle(chip, 'borderColor', color || '#ffc933');
+      chip.appendChild(make(doc, 'span', '', name));
+    };
+
+    addCategory('all', say('fAll'));
+    types.forEach(function (id) { addCategory('type:' + id, typeOf(id).name, typeOf(id).icon, TYPE_COLOR[id]); });
+    addCategory('mix', say('fMix'));
+
+    // Pressing the lit filter shows everything again.
+    MENU_FILTERS.forEach(function (f) {
+      var chip = barChip(doc, menu.filters, f[0], '', say(f[1]), function () { menuChoice.filter = menuChoice.filter === f[0] ? 'all' : f[0]; });
+
+      // The mark says it, the same one the tiles wear; the words are its tooltip.
+      if (f[2]) chip.appendChild(make(doc, 'i', 'ch-mark ch-m' + f[2]));
+      else chip.appendChild(make(doc, 'span', '', say(f[1])));
+
+      chip.__chCount = make(doc, 'em');
+      chip.appendChild(chip.__chCount);
+    });
+
+    STATION_SORTS.forEach(function (o) {
+      var stat = GIVES_SHOWN.filter(function (s) { return s[0] === o[0]; })[0];
+      var chip = barChip(doc, menu.sorts, o[0], ' ch-sort' + (stat ? '' : ' ch-word'), say('sortBy') + ' ' + say(o[1]), function () { station.sort = o[0]; });
+
+      if (stat) chip.appendChild(statIcon(doc, stat[2]));
+      else chip.textContent = say(o[1]);
+    });
+  }
+
+  // ---------- the menu's tiles ----------
+
+  // Tiles keep their place in the grid in list order. A filter or a search only hides and shows them, and only the
+  // first batch of the shown ones is built until the player scrolls.
+  function drawGrid(list) {
+    var key = menu.listKey + ':' + menuChoice.version + ':' + menu.limit + ':' + catVersion;
+
+    if (menu.keys.grid === key) return;
+
+    menu.keys.grid = key;
+
+    var order = station.sort === 'none' ? list : sortedTiles(list);
+    var grid = menu.grid;
+    var shown = 0;
+    var at = 0;
+    var placed = {};
+
+    order.forEach(function (entry) {
+      var isShown = isTileShown(entry);
+      var isWithin = isShown && shown < menu.limit;
+      var tile = menu.tiles[entry.id];
+
+      if (isShown) shown++;
+      if (!tile && !isWithin) return;
+      if (!tile) tile = menu.tiles[entry.id] = buildTile(menu.doc, entry.id);
+
+      writeTile(tile, entry, !isWithin);
+      placed[entry.id] = true;
+
+      if (grid.children[at] !== tile) grid.insertBefore(tile, grid.children[at] || null);
+
+      at++;
+    });
+
+    // A recipe gone from the list takes its tile with it.
+    while (grid.children.length > at) {
+      var gone = grid.children[at];
+
+      delete menu.tiles[gone.__chId];
+      gone.remove();
+    }
+
+    menu.hasMore = shown > menu.limit;
+  }
+
+  function sortedTiles(list) {
+    return list.map(function (entry, i) { return [entry, i]; }).sort(function (a, b) {
+      return sortValue(b[0].dish) - sortValue(a[0].dish) || a[1] - b[1];
+    }).map(function (pair) { return pair[0]; });
+  }
+
+  // Six elements: the tile, its picture, the name, and three places for a stat or a mix's food types. The state mark,
+  // the clock, the star and the New label are drawn by the style sheet on those.
+  function buildTile(doc, id) {
+    var tile = make(doc, 'div');
+    var img = make(doc, 'img');
+
+    img.setAttribute('decoding', 'async');
+    tile.appendChild(img);
+    tile.appendChild(make(doc, 'b'));
+
+    for (var i = 0; i < TILE_STATS; i++) tile.appendChild(make(doc, 'i'));
+
+    tile.setAttribute('data-interactive', '');
+    tile.__chId = id;
+    tile.__chDrawn = {};
+    tile.__chPress = function () { chooseMenu(function () { menuChoice.selected = id; menuChoice.side = 'dish'; }); };
+
+    return tile;
+  }
+
+  // Writes only the parts that differ from what the tile shows, so the same data twice writes nothing.
+  function writeTile(tile, entry, isHidden) {
+    var drawn = tile.__chDrawn;
+    var dish = entry.dish;
+    var row = entry.row;
+    var recipe = recipeOf(entry.id);
+    var isSoon = !!dish && dish.hours != null && dish.hours <= SPOILS_SOON;
+    var now = {
+      cls: 'ch-tile interactive-btn ch-' + tileState(entry) + ' ch-k' + (typesOf(recipe)[0] || 0) + (row && row.isFav ? ' ch-fav' : '') + (isSoon && dish.hours <= SPOILS_NOW ? ' ch-now' : '') + (menuChoice.selected === entry.id ? ' ch-sel' : '') + (isHidden ? ' ch-off' : ''),
+      src: row && row.icon ? String(row.icon) : recipe.icon ? fromRoot(recipe.icon) : '',
+      name: tileName(entry),
+      isNew: dish && dish.isNew ? say('fNew') : '',
+      time: isSoon ? timeLeft(dish.hours) : '',
+      spots: tileSpots(recipe, dish)
+    };
+
+    if (drawn.cls !== now.cls) tile.className = now.cls;
+    if (drawn.src !== now.src) tile.children[0].setAttribute('src', now.src);
+    if (drawn.name !== now.name) tile.children[1].textContent = now.name;
+    if ((drawn.isNew || '') !== now.isNew) setMark(tile.children[1], 'data-new', now.isNew);
+    if ((drawn.time || '') !== now.time) setMark(tile, 'data-time', now.time);
+
+    now.spots.forEach(function (spot, i) {
+      var before = drawn.spots ? drawn.spots[i] : NO_SPOT;
+      var node = tile.children[2 + i];
+
+      if (before.cls !== spot.cls) node.className = spot.cls;
+      if (before.text !== spot.text) node.textContent = spot.text;
+
+      if (before.icons !== spot.icons) {
+        node.style.backgroundImage = spot.icons;
+        node.style.backgroundPosition = spot.at;
+        node.style.width = spot.width;
+      }
+    });
+
+    tile.__chDrawn = now;
+  }
+
+  var NO_SPOT = { cls: '', text: '', icons: '', at: '', width: '' };
+
+  // A mix shows its food types first, then as many stats as still fit; any other dish shows its first three stats.
+  function tileSpots(recipe, dish) {
+    var gives = (dish && dish.gives) || [];
+    var spots = [];
+
+    if (recipe.mix) {
+      var types = typesOf(recipe).slice(0, TILE_TYPES).filter(function (id) { return typeOf(id).icon; });
+
+      spots.push({
+        cls: 'ch-types', text: '',
+        icons: types.map(function (id) { return 'url("' + fromRoot(typeOf(id).icon) + '")'; }).join(','),
+        at: types.map(function (id, i) { return (i * 18) + 'px 0'; }).join(','),
+        width: types.length * 18 + 'px'
+      });
+    }
+
+    GIVES_SHOWN.forEach(function (stat) {
+      var value = gives[stat[0]];
+
+      if (value && spots.length < TILE_STATS) spots.push({ cls: 'ch-s' + stat[0], text: String(value), icons: '', at: '', width: '' });
+    });
+
+    while (spots.length < TILE_STATS) spots.push(NO_SPOT);
+
+    return spots;
+  }
+
+  function setMark(node, name, value) {
+    if (value) node.setAttribute(name, value);
+    else node.removeAttribute(name);
+  }
+
+  // The recipes this stove can't cook, folded under the grid; open, each names the cookers that can.
+  function drawOthers() {
+    var doc = menu.doc;
+    var others = (overlay.layout && overlay.layout.others) || [];
+    var key = JSON.stringify(others) + ':' + menuChoice.isOthersOpen + ':' + menuChoice.selected + ':' + catVersion;
+
+    if (menu.keys.others === key) return;
+
+    menu.keys.others = key;
+    menu.others.textContent = '';
+
+    if (!others.length) return;
+
+    var head = menuChip(doc, say('otherCookers'), function () {
+      chooseMenu(function () { menuChoice.isOthersOpen = !menuChoice.isOthersOpen; });
+    });
+
+    head.appendChild(make(doc, 'em', 'ch-count', String(others.length)));
+    head.className += ' ch-ohead' + (menuChoice.isOthersOpen ? ' ch-on' : '');
+    menu.others.appendChild(head);
+
+    if (!menuChoice.isOthersOpen) return;
+
+    others.forEach(function (other) {
+      var row = make(doc, 'div', 'ch-orow interactive-btn' + (menuChoice.selected === other.id ? ' ch-sel' : ''));
+
+      row.setAttribute('data-interactive', '');
+      row.appendChild(make(doc, 'b', '', recipeOf(other.id).name));
+      row.appendChild(make(doc, 'span', '', cookOnText(other)));
+      row.__chPress = function () { chooseMenu(function () { menuChoice.selected = other.id; menuChoice.side = 'dish'; }); };
+      menu.others.appendChild(row);
+    });
+  }
+
+  function cookOnText(other) {
+    return other.cookers && other.cookers.length ? say('cookOn', other.cookers.join(say('listComma'))) : say('cookOnNone');
+  }
+
+  // ---------- the menu's side panel ----------
+
+  // Next to the dishes, under the tabs: the chosen dish with the player's five needs, or the pantry. The pot tab shows
+  // the game's pot and its Cook button in the same place.
+  function buildSide(doc) {
+    var side = make(doc, 'div');
+
+    side.id = 'ch-side';
+    side.appendChild(make(doc, 'div', 'ch-stop'));
+    side.appendChild(make(doc, 'div', 'ch-needs'));
+    side.appendChild(make(doc, 'div', 'ch-sbody'));
+
+    return side;
+  }
+
+  // The pot comes up as a dish starts cooking; after that it stays on the tab the player picks.
+  function followCooking() {
+    var isCooking = !!overlay.cooking;
+
+    if (isCooking && !menuChoice.wasCooking) menuChoice.side = 'pot';
+
+    menuChoice.wasCooking = isCooking;
+  }
+
+  function showPot() {
+    if (menuChoice.side === 'pot') return;
+
+    chooseMenu(function () { menuChoice.side = 'pot'; });
+
+    // At once, not with the next frame: whoever asks measures the pot right after.
+    if (menu) menu.screen.classList.add(POT_SIDE);
+  }
+
+  function drawSide() {
+    var doc = menu.doc;
+    var side = menu.side;
+    var selected = selectedDish();
+    var hasColumn = !!(menu.column && menu.column.handle);
+
+    // The bag column lists every food already.
+    if (hasColumn && menuChoice.side === 'pantry') menuChoice.side = 'dish';
+
+    var tabsKey = wordsVersion + ':' + menuChoice.side + ':' + hasColumn;
+
+    if (menu.keys.tabs !== tabsKey) {
+      menu.keys.tabs = tabsKey;
+      menu.tabs.textContent = '';
+      SIDE_TABS.forEach(function (t) {
+        if (hasColumn && t[0] === 'pantry') return;
+
+        var tab = make(doc, 'span', 'ch-tab interactive-btn' + (menuChoice.side === t[0] ? ' ch-on' : ''), say(t[1]));
+
+        tab.setAttribute('data-interactive', '');
+        tab.setAttribute('data-side', t[0]);
+        tab.__chPress = function () { chooseMenu(function () { menuChoice.side = t[0]; }); };
+        menu.tabs.appendChild(tab);
+      });
+      menu.screen.classList.toggle(POT_SIDE, menuChoice.side === 'pot');
+    }
+
+    // Out of sight while the pot is up; drawn when its tab is chosen again.
+    if (menuChoice.side === 'pot') return;
+
+    var top = side.children[0];
+    var body = side.children[2];
+
+    if (menuChoice.side === 'dish') {
+      drawNeeds(doc, side.children[1], selected && selected.dish);
+      drawDishSide(doc, top, body, selected);
+
+      return;
+    }
+
+    if (menu.keys.body !== 'pantry') {
+      menu.keys.body = 'pantry';
+      top.textContent = '';
+      body.textContent = '';
+      body.__chRows = null;
+    }
+
+    var rows = [];
+
+    fillPantry(doc, function (rowKey, build) { rows.push([rowKey, build]); }, menu.win);
+    placeRows(doc, body, rows, 'side-pantry');
+  }
+
+  // ---------- the strip along the bottom ----------
+
+  // What cooks now with its progress and a Stop button, the dishes queued after it, and the buttons for both.
+  function buildStrip(doc) {
+    var strip = make(doc, 'div', 'ch-strip');
+
+    strip.appendChild(make(doc, 'div', 'ch-run'));
+    strip.appendChild(make(doc, 'div', 'ch-next'));
+    strip.appendChild(make(doc, 'div', 'ch-sacts'));
+
+    return strip;
+  }
+
+  function drawStrip() {
+    drawRunning(menu.doc, menu.strip.children[0]);
+    drawNext(menu.doc, menu.strip.children[1], menu.strip.children[2]);
+  }
+
+  function drawRunning(doc, box) {
+    var key = [overlay.cooking ? 1 : 0, overlay.last, catVersion].join(':');
+
+    if (menu.keys.run === key) return;
+
+    menu.keys.run = key;
+    menu.progress = null;
+    menu.progressAt = '';
+    box.textContent = '';
+
+    var dish = overlay.cooking && overlay.last != null ? recipeOf(overlay.last) : null;
+    var text = make(doc, 'div');
+
+    if (dish && dish.icon) box.appendChild(picture(doc, fromRoot(dish.icon)));
+
+    text.appendChild(make(doc, 'b', '', dish ? dish.name : say(overlay.cooking ? 'cooking' : 'idle')));
+    box.appendChild(text);
+
+    if (!overlay.cooking) return;
+
+    var bar = make(doc, 'span', 'ch-nbar');
+
+    menu.progress = make(doc, 'i', 'ch-nfill');
+    bar.appendChild(menu.progress);
+    text.appendChild(bar);
+
+    var stop = make(doc, 'span', 'ch-stopbtn interactive-btn', say('stop'));
+
+    stop.setAttribute('data-interactive', '');
+    stop.__chPress = stopCooking;
+    box.appendChild(stop);
+    moveProgress();
+  }
+
+  function picture(doc, src) {
+    var img = make(doc, 'img');
+
+    img.setAttribute('decoding', 'async');
+    img.setAttribute('src', src);
+
+    return img;
+  }
+
+  // The game writes its own bar's width as the dish cooks. This copies that text at a page check, so nothing is
+  // measured, and the bar is scaled, so nothing is laid out again.
+  function moveProgress() {
+    if (!menu || !menu.progress) return;
+
+    var bar = heldPart(menu.doc, '__chProgress', '#cookProgressBar');
+    var width = (bar && bar.style.width) || '0%';
+
+    if (menu.progressAt === width) return;
+
+    menu.progressAt = width;
+    setStyle(menu.progress, 'transform', 'scaleX(' + share(parseFloat(width) || 0, 100) + ')');
+  }
+
+  // The game's Cook button stops a dish while one cooks.
+  function stopCooking() {
+    var win = menu && menu.win;
+    var cook = menu && menu.doc.getElementById('cookBtn');
+
+    if (cook && !cook.disabled && win && win.State && win.State.isCooking) cook.click();
+  }
+
+  function drawNext(doc, box, buttons) {
+    var queue = overlay.queue || [];
+    var covered = overlay.queueCovered || [];
+    var key = [queue.join(','), covered.join(','), catVersion].join(':');
+
+    if (menu.keys.next === key) return;
+
+    menu.keys.next = key;
+    box.textContent = '';
+
+    var clear = buttons.querySelector('.ch-x');
+
+    if (clear) clear.remove();
+
+    if (!queue.length) {
+      box.appendChild(make(doc, 'div', 'ch-sub', say('stripEmpty')));
+
+      return;
+    }
+
+    queue.forEach(function (id, i) {
+      var isCovered = covered[i] !== false;
+      var recipe = recipeOf(id);
+      var card = make(doc, 'div', 'ch-qd' + (isCovered ? '' : ' ch-wait'));
+      var text = make(doc, 'div');
+      var off = make(doc, 'i', 'interactive-btn', '\u00d7');
+
+      if (recipe.icon) card.appendChild(picture(doc, fromRoot(recipe.icon)));
+
+      text.appendChild(make(doc, 'b', '', recipe.name));
+      text.appendChild(make(doc, 'span', '', say(isCovered ? 'waiting' : 'queueShortChip')));
+      off.setAttribute('data-interactive', '');
+      off.setAttribute('title', say('unqueue'));
+      off.__chPress = function () { sendAction('unqueue|' + id); };
+      card.appendChild(text);
+      card.appendChild(off);
+      box.appendChild(card);
+    });
+    buttons.insertBefore(pageButton(doc, 'span', 'ch-x', say('clearQueue'), function () { sendAction('clearqueue'); }), buttons.children[0] || null);
+  }
+
+  // ---------- the chosen dish ----------
+
+  // The chosen dish: its tile's entry, or one this stove can't cook (other), or null.
+  function selectedDish() {
+    var id = menuChoice.selected;
+
+    if (!id) return null;
+    if (menu.byId[id]) return menu.byId[id];
+
+    var other = otherCookerIds()[id];
+
+    return other ? { id: id, row: null, dish: null, other: other } : null;
+  }
+
+  // Five bars: what the player has now, and in green what the chosen dish adds. Bars scale, so nothing is laid out again.
+  function drawNeeds(doc, box, dish) {
+    var stats = overlay.layout && overlay.layout.stats;
+    var gives = (dish && dish.gives) || [];
+    var key = wordsVersion + ':' + JSON.stringify(stats) + ':' + gives.join(',');
+
+    if (menu.keys.needs === key) return;
+
+    menu.keys.needs = key;
+    setStyle(box, 'display', stats ? '' : 'none');
+
+    if (!stats) return;
+
+    if (menu.keys.needsBuilt !== wordsVersion) {
+      menu.keys.needsBuilt = wordsVersion;
+      box.textContent = '';
+      GIVES_SHOWN.forEach(function (stat) {
+        var icon = statIcon(doc, stat[2]);
+        var bar = make(doc, 'span', 'ch-nbar');
+        var num = make(doc, 'span', 'ch-nnum');
+
+        icon.setAttribute('title', say(stat[1]));
+        setStyle(icon, 'color', STAT_COLOR[stat[0]]);
+        setStyle(bar, 'color', STAT_COLOR[stat[0]]);
+        bar.appendChild(make(doc, 'i', 'ch-ngain'));
+        bar.appendChild(make(doc, 'i', 'ch-nfill'));
+        num.appendChild(make(doc, 'span'));
+        num.appendChild(make(doc, 'em'));
+        box.appendChild(icon);
+        box.appendChild(bar);
+        box.appendChild(num);
+      });
+    }
+
+    GIVES_SHOWN.forEach(function (stat, i) {
+      var at = stat[0];
+      var max = stats.max[at] || 0;
+      var now = Math.max(0, Math.min(stats.now[at] || 0, max));
+      var gain = Math.max(0, Math.min(gives[at] || 0, max - now));
+      var bar = box.children[3 * i + 1];
+      var num = box.children[3 * i + 2];
+
+      setStyle(bar.children[1], 'transform', 'scaleX(' + share(now, max) + ')');
+      setStyle(bar.children[0], 'transform', 'translateX(' + (100 * share(now, max)) + '%) scaleX(' + share(gain, max) + ')');
+      setText(num.children[0], now + '/' + max);
+      setText(num.children[1], gain > 0 ? '+' + gain : '');
+    });
+  }
+
+  function share(part, whole) {
+    return whole > 0 ? Math.round(1000 * part / whole) / 1000 : 0;
+  }
+
+  function setText(node, value) {
+    if (node.textContent !== value) node.textContent = value;
+  }
+
+  function drawDishSide(doc, top, body, selected) {
+    var layout = overlay.layout || {};
+    var row = selected && selected.row;
+    var key = [
+      'dish', menuChoice.selected, JSON.stringify(selected && selected.dish), row ? [row.name, row.icon, row.isFav ? 1 : 0, row.status, row.craftLocked ? 1 : 0, row.craftLockText, row.dishId].join('|') : '-',
+      selected && selected.other ? JSON.stringify(selected.other) : '-', overlay.level, layout.slots, layout.multiAt, layout.modeAt,
+      overlay.queueFull ? 1 : 0, overlay.addsDish ? 1 : 0, catVersion
+    ].join(':');
+
+    if (menu.keys.body === key) return;
+
+    menu.keys.body = key;
+    top.textContent = '';
+    body.textContent = '';
+    body.__chRows = null;
+
+    if (!selected) body.appendChild(make(doc, 'div', 'ch-sub', say('pickDish')));
+    else if (selected.other) fillOtherCooker(doc, top, selected.other);
+    else fillDish(doc, top, body, selected);
+
+    potRules(doc, body, layout);
+  }
+
+  function fillOtherCooker(doc, body, other) {
+    body.appendChild(dishHead(doc, recipeOf(other.id), recipeOf(other.id).name, null, null));
+    body.appendChild(make(doc, 'div', 'ch-warn', cookOnText(other)));
+  }
+
+  function fillDish(doc, top, body, selected) {
+    var dish = selected.dish;
+    var row = selected.row;
+    var recipe = recipeOf(selected.id);
+
+    top.appendChild(dishHead(doc, row && row.icon ? { icon: row.icon, isGamePath: true } : recipe, tileName(selected), row, dish && dish.chances));
+    top.appendChild(foodRow(doc, recipe, dish));
+
+    if (row && row.craftLocked && row.craftLockText) body.appendChild(make(doc, 'div', 'ch-warn', String(row.craftLockText)));
+    if (dish && dish.unlearned && dish.showLevel > 0) body.appendChild(make(doc, 'div', 'ch-sub', say('showsAt', dish.showLevel)));
+
+    if (!dish) return;
+
+    body.appendChild(whereLine(doc, dish));
+
+    // The needs above show what it gives, when the game has sent them.
+    if (!(overlay.layout && overlay.layout.stats)) addGives(doc, body, dish.gives);
+    if (dish.chances) body.appendChild(oddsBlock(doc, { chances: dish.chances }));
+    if ((row && row.craftLocked) || dish.state === 'locked') return;
+
+    var isGroup = !!row && row.variantCount > 1;
+    var isLoadable = isFree(dish) && !isGroup && (!row || row.status !== 2 || overlay.addsDish);
+
+    body.appendChild(actions(doc, dish, isLoadable));
+  }
+
+  // What goes in the pot: each food by name, or the types a mix takes. What the player is short of has a red frame.
+  function foodRow(doc, recipe, dish) {
+    var foods = make(doc, 'div', 'ch-foods');
+    var missing = (dish && dish.missing) || [];
+    var add = function (thing, isMissing) {
+      var box = make(doc, 'span', isMissing ? 'ch-want' : '');
+
+      box.setAttribute('title', thing.name);
+
+      if (thing.icon) box.appendChild(picture(doc, fromRoot(thing.icon)));
+      else box.textContent = thing.name;
+
+      foods.appendChild(box);
+    };
+
+    (recipe.uses || []).forEach(function (id) { add(itemOf(id), missing.some(function (m) { return m.id === id; })); });
+    (recipe.tags || []).forEach(function (id) { add(typeOf(id), missing.some(function (m) { return !m.id && m.type === id; })); });
+
+    return foods;
+  }
+
+  // The picture in a ring that fills with the Perfect chance.
+  function dishPicture(doc, src, chances) {
+    var box = make(doc, 'span', 'ch-dpic');
+    var ring = doc.createElementNS(SVG_NS, 'svg');
+
+    ring.setAttribute('viewBox', '0 0 36 36');
+    [['#0e0b09', 100], ['#ffc933', (chances && chances[3]) || 0]].forEach(function (arc) {
+      var circle = doc.createElementNS(SVG_NS, 'circle');
+      var shape = { cx: '18', cy: '18', r: '16.5', fill: 'none', stroke: arc[0], 'stroke-width': '3', pathLength: '100', 'stroke-dasharray': arc[1] + ' 100' };
+
+      Object.keys(shape).forEach(function (name) { circle.setAttribute(name, shape[name]); });
+      ring.appendChild(circle);
+    });
+    box.appendChild(ring);
+    box.appendChild(picture(doc, src));
+
+    return box;
+  }
+
+  // The picture, the name and, for a dish the game can mark, its favourite star.
+  function dishHead(doc, shown, name, row, chances) {
+    var head = make(doc, 'div', 'ch-dhead');
+
+    if (shown && shown.icon) head.appendChild(dishPicture(doc, shown.isGamePath ? String(shown.icon) : fromRoot(shown.icon), chances));
+
+    head.appendChild(make(doc, 'b', '', name));
+
+    if (row && row.dishId > 0 && menu.win && typeof menu.win.toggleDishFav === 'function') {
+      var win = menu.win;
+      var star = make(doc, 'span', 'ch-star interactive-btn', row.isFav ? '\u2605' : '\u2606');
+
+      star.setAttribute('data-interactive', '');
+      star.__chPress = function () { win.toggleDishFav(row); };
+      head.appendChild(star);
+    }
+
+    return head;
+  }
+
+  // The stove's rules from the game's tables: its slots, and the levels where the pot opens up.
+  function potRules(doc, body, layout) {
+    var words = (menu.win && menu.win.i18nText) || {};
+
+    if (layout.slots > 0) body.appendChild(make(doc, 'div', 'ch-rule', say('rSlots', layout.slots)));
+    if (layout.multiAt > 0 && overlay.level < layout.multiAt) body.appendChild(make(doc, 'div', 'ch-rule', say('rMulti', layout.multiAt)));
+
+    if (layout.modeAt > 0 && overlay.level < layout.modeAt && words.dishModeLabelMix && words.dishModeLabel) {
+      body.appendChild(make(doc, 'div', 'ch-rule', say('rMode', layout.modeAt, words.dishModeLabelMix, words.dishModeLabel)));
+    }
+  }
+
+  // ---------- the pot ----------
+
+  // Over the stove line: a Struggle Meal warning when nothing in the pot makes a dish, and the food no dish uses.
+  function drawPotNote() {
+    var doc = menu.doc;
+    var layout = overlay.layout || {};
+    var spare = layout.spare || [];
+    var actionsRow = heldPart(doc, '__chActions', '.action-buttons');
+    var parent = actionsRow && actionsRow.parentNode;
+    var line = doc.getElementById('ch-stoveline');
+    var before = line && line.parentNode === parent ? line : actionsRow;
+    var isShown = !!layout.struggle || spare.length > 0;
+    var key = [layout.struggle ? 1 : 0, spare.join(','), catVersion].join(':');
+
+    keepDrawn(doc, POT_NOTE_ID, key, parent, before, isShown && function () {
+      var note = make(doc, 'div', OURS);
+
+      if (layout.struggle) note.appendChild(make(doc, 'div', 'ch-warn', say('struggle', recipeOf(DARK_FOOD).name)));
+      if (spare.length) note.appendChild(make(doc, 'div', 'ch-info', say('spare', spare.map(function (id) { return itemOf(id).name; }).join(say('listComma')))));
+
+      return note;
+    });
+  }
+
+  // The game's Struggle Meal recipe.
+  var DARK_FOOD = 100;
+
+  // A left click on pot food that other foods of its type could replace offers them; a right click still takes the
+  // food out, as the game does. A drag is the game's.
+  function clickOnPot(state, e) {
+    var item = state.potGrid && e.target && e.target.closest ? e.target.closest('.item') : null;
+    var box = state.swap;
+
+    if (box && !box.contains(e.target)) closeSwap(state);
+    if (!item || !state.potGrid.contains(item) || overlay.cooking) return;
+
+    var down = state.down;
+
+    if (down && (Math.abs(e.clientX - down.x) > DRAG_PX || Math.abs(e.clientY - down.y) > DRAG_PX)) return;
+
+    var stack = potStack(Number(item.id));
+
+    if (!stack || !(stack.alts || []).length) return;
+
+    e.stopPropagation();
+    openSwap(state, stack);
+  }
+
+  function potStack(inst) {
+    var pot = (overlay.layout && overlay.layout.pot) || [];
+
+    for (var i = 0; i < pot.length; i++) {
+      if (pot[i].inst === inst) return pot[i];
+    }
+
+    return null;
+  }
+
+  function openSwap(state, stack) {
+    var doc = state.doc;
+    var box = make(doc, 'div');
+
+    closeSwap(state);
+    box.id = SWAP_ID;
+    box.__chInst = stack.inst;
+    box.appendChild(make(doc, 'div', 'ch-sub', say('swapFor', itemOf(stack.item).name)));
+    stack.alts.forEach(function (alt) {
+      var food = itemOf(alt);
+      var chip = menuChip(doc, null, function () {
+        closeSwap(state);
+        sendAction('trade|' + stack.inst + '|' + alt);
+      });
+
+      if (food.icon) {
+        var icon = make(doc, 'img');
+
+        icon.setAttribute('src', fromRoot(food.icon));
+        chip.appendChild(icon);
+      }
+
+      chip.appendChild(doc.createTextNode(food.name));
+      box.appendChild(chip);
+    });
+    state.potGrid.parentNode.insertBefore(box, state.potGrid.nextSibling);
+    state.swap = box;
+  }
+
+  function closeSwap(state) {
+    if (!state.swap) return;
+
+    state.swap.remove();
+    state.swap = null;
+  }
+
+  // The offer goes once the food it was for left the pot or the pot started cooking.
+  function keepSwap() {
+    if (menu.swap && (overlay.cooking || !potStack(menu.swap.__chInst))) closeSwap(menu);
+  }
+
+  // ---------- Storage Hub's bag column ----------
+
+  // Storage Hub sets window.__slbagcolumn while its bag column is on. It may load before or after this script, and
+  // come and go, so this runs at every page check and on its event. Without it the game's bag panel stays.
+  function keepBagColumn() {
+    var api = window.__slbagcolumn;
+    var usable = api && api.v === 1 && typeof api.mount === 'function' ? api : null;
+    var column = menu.column;
+
+    if (column && column.api === usable && (!column.handle || column.host.isConnected)) return;
+    if (column) dropBagColumn(menu);
+    if (!usable) return;
+
+    mountBagColumn(menu, usable);
+  }
+
+  function onBagColumnChange() {
+    if (menu) keepBagColumn();
+  }
+
+  function mountBagColumn(state, api) {
+    var host = make(state.doc, 'div', 'ch-bagcol');
+    var handle = null;
+
+    state.screen.insertBefore(host, state.bagPanel || state.screen.firstChild);
+
+    try {
+      handle = api.mount(host, {
+        kind: 'cooking',
+        onPick: function (configId, name) {
+          chooseMenu(function () { menuChoice.pick = Number(configId) || 0; menuChoice.pickName = configId ? String(name || '') : ''; }, true);
+        },
+        dropTarget: function () {
+          showPot();
+
+          return state.potGrid;
+        }
+      });
+    } catch (e) {
+      handle = null;
+      send('diag|bag column mount failed: ' + e);
+    }
+
+    // Refused: no new try until Storage Hub hands over a new one.
+    if (!handle) {
+      host.remove();
+      state.column = { api: api, handle: null, host: host, need: '' };
+
+      return;
+    }
+
+    state.column = { api: api, handle: handle, host: host, need: '' };
+
+    if (state.bagPanel) state.bagPanel.classList.add(GAME_BAG);
+
+    state.screen.classList.add(BAG_COLUMN_ON);
+    askForDraw();
+  }
+
+  function dropBagColumn(state) {
+    var column = state.column;
+
+    if (!column) return;
+
+    state.column = null;
+
+    if (column.handle) {
+      try {
+        column.handle.unmount();
+      } catch (e) {
+        // Storage Hub went away first; its host goes below either way.
+      }
+    }
+
+    column.host.remove();
+    state.screen.classList.remove(BAG_COLUMN_ON);
+
+    if (state.bagPanel) state.bagPanel.classList.remove(GAME_BAG);
+
+    askForDraw();
+  }
+
+  // The food the chosen dish names lights up in the column; told only when that list changes.
+  function tellColumnNeed() {
+    var column = menu.column;
+
+    if (!column || !column.handle) return;
+
+    var selected = selectedDish();
+    var ids = selected && !selected.other ? (recipeOf(selected.id).uses || []).slice() : [];
+    var key = ids.join(',');
+
+    if (column.need === key) return;
+
+    column.need = key;
+
+    try {
+      column.handle.need(ids);
+    } catch (e) {
+      send('diag|bag column need failed: ' + e);
+    }
   }
 
   // Runs once the Toolkit's page API is there: at once when its script ran first, else when it runs. The plugin sends

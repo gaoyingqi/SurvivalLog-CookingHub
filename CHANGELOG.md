@@ -1,8 +1,16 @@
 # Changelog
 
-## 0.9.16
+## 0.10.0
 
 - Made for Survival Log 1.2.25264.
+- New setting `[Screen] NewLayout`, off by default. Turn it on and the cooking screen becomes a picture menu: a big card for every dish the open stove can cook, with what it restores and how soon its food spoils. A mark in the corner shows if you can cook it, are one thing short, are missing food, or haven't unlocked it. Pick a food type or Mixes, search, sort, and filter by Can cook, One thing missing, Missing food, Locked, Favorites, New or Not made. Each filter shows its count.
+- In the picture menu, dishes for other cookers sit in a folded list under the cards, and each names the cooker it needs.
+- In the picture menu, the Dish tab shows the chosen dish: its Perfect chance as a ring, all its odds, and your Satiety, Stamina, Morale, Fitness and Life as bars with what the dish adds. The Pot tab has the pot, the fuel and the Start button. Without Storage Hub's bag column there's a Pantry tab too.
+- In the picture menu, a strip along the bottom shows what's cooking with a Stop button, and the queue with a button to clear it.
+- In the picture menu, the pot warns you when nothing in it makes a dish, so it would cook a Struggle Meal, and names the food no dish uses, which goes back to your bag.
+- In the picture menu, clicking a food in the pot offers other food of the same type you have, and swaps it in with one click. Right click still takes it out.
+- With Storage Hub's bag column on, the picture menu shows it on the left, lights up the food the chosen dish needs, and picking an item there shows only the dishes that use it.
+- Turning `NewLayout` off puts the cooking screen back the way it was, even while it's open. A hot pot keeps the screen it has now.
 - With Kitchen Expanded, the cooking queue now starts dishes on a Professional Stove during a power outage when its fuel backup is on and it has fuel.
 - With Kitchen Expanded, Top up now fills a Professional Stove's fuel slots when its fuel backup is on.
 

@@ -200,6 +200,11 @@
       "zh": "已将{0}移出队列。",
       "text": "{0}을(를) 대기열에서 뺐습니다."
     },
+    "CookingHub.Texts.QueueCleared": {
+      "en": "Cleared the queue.",
+      "zh": "已清空队列。",
+      "text": "대기열을 비웠습니다."
+    },
     "CookingHub.Texts.QueueStarted": {
       "en": "Started {0} from the queue on {1}.",
       "zh": "已从队列开始在{1}做{0}。",
@@ -550,6 +555,136 @@
       "zh": "烹饪等级 {0}：掷点 {1}-100",
       "text": "요리 레벨 {0}: 주사위 {1}-100"
     },
+    "CookingHub.Texts.Traded": {
+      "en": "Swapped {0} for {1}.",
+      "zh": "已把{0}换成{1}。",
+      "text": "{0}을(를) {1}(으)로 바꿨습니다."
+    },
+    "CookingHub.Texts.NotInPot": {
+      "en": "That food is no longer in the pot.",
+      "zh": "这份食材已经不在锅里了。",
+      "text": "그 식재료는 이제 냄비에 없습니다."
+    },
+    "CookingHub.Texts.Page.tabDish": {
+      "en": "Dish",
+      "zh": "菜品",
+      "text": "요리"
+    },
+    "CookingHub.Texts.Page.fCanCook": {
+      "en": "Can cook",
+      "zh": "能做",
+      "text": "조리 가능"
+    },
+    "CookingHub.Texts.Page.fNotMade": {
+      "en": "Not made",
+      "zh": "没做过",
+      "text": "안 만든 요리"
+    },
+    "CookingHub.Texts.Page.fFav": {
+      "en": "Favorites",
+      "zh": "收藏",
+      "text": "즐겨찾기"
+    },
+    "CookingHub.Texts.Page.fMix": {
+      "en": "Mixes",
+      "zh": "混合菜",
+      "text": "혼합"
+    },
+    "CookingHub.Texts.Page.otherCookers": {
+      "en": "Dishes for other cookers",
+      "zh": "其他灶具的菜",
+      "text": "다른 조리 기구의 요리"
+    },
+    "CookingHub.Texts.Page.cookOn": {
+      "en": "Cook this on: {0}",
+      "zh": "请用这些灶具做：{0}",
+      "text": "조리 가능한 기구: {0}"
+    },
+    "CookingHub.Texts.Page.cookOnNone": {
+      "en": "No cooker can make this.",
+      "zh": "没有灶具能做这道菜。",
+      "text": "이 요리를 만들 수 있는 기구가 없습니다."
+    },
+    "CookingHub.Texts.Page.pickDish": {
+      "en": "Click a dish to see what it needs.",
+      "zh": "点击菜品，查看需要的食材。",
+      "text": "요리를 클릭하면 필요한 재료를 볼 수 있습니다."
+    },
+    "CookingHub.Texts.Page.rSlots": {
+      "en": "This stove holds {0} ingredients. Seasonings take a slot too.",
+      "zh": "这个灶具能放 {0} 份食材，调味料也占一格。",
+      "text": "이 조리대에는 재료가 {0}개 들어갑니다. 조미료도 한 칸을 씁니다."
+    },
+    "CookingHub.Texts.Page.rMulti": {
+      "en": "From cooking level {0}, one pot can cook several dishes.",
+      "zh": "烹饪等级 {0} 起，一锅可以做多道菜。",
+      "text": "요리 레벨 {0}부터 냄비 하나로 여러 요리를 만들 수 있습니다."
+    },
+    "CookingHub.Texts.Page.rMode": {
+      "en": "From cooking level {0}, you can pick {1} or {2} under the pot.",
+      "zh": "烹饪等级 {0} 起，可以在锅下方选择「{1}」或「{2}」。",
+      "text": "요리 레벨 {0}부터 냄비 아래에서 {1} 또는 {2}을(를) 고를 수 있습니다."
+    },
+    "CookingHub.Texts.Page.struggle": {
+      "en": "Nothing in the pot makes a dish, so it will cook {0}.",
+      "zh": "锅里的食材做不成任何菜，会做出{0}。",
+      "text": "냄비 속 재료로는 어떤 요리도 안 되므로 {0}이(가) 됩니다."
+    },
+    "CookingHub.Texts.Page.spare": {
+      "en": "No dish uses {0}, so it goes back to your bag.",
+      "zh": "没有菜用到{0}，做完后会退回背包。",
+      "text": "{0}은(는) 어떤 요리에도 쓰이지 않아 가방으로 돌아갑니다."
+    },
+    "CookingHub.Texts.Page.swapFor": {
+      "en": "Swap {0} for:",
+      "zh": "把{0}换成：",
+      "text": "{0} 대신:"
+    },
+    "CookingHub.Texts.Page.fNear": {
+      "en": "One thing missing",
+      "zh": "只差一样",
+      "text": "재료 하나 부족"
+    },
+    "CookingHub.Texts.Page.fShort": {
+      "en": "Missing food",
+      "zh": "食材不足",
+      "text": "재료 부족"
+    },
+    "CookingHub.Texts.Page.tabPot": {
+      "en": "Pot",
+      "zh": "锅中",
+      "text": "냄비"
+    },
+    "CookingHub.Texts.Page.idle": {
+      "en": "Not cooking",
+      "zh": "没有在烹饪",
+      "text": "요리 중 아님"
+    },
+    "CookingHub.Texts.Page.cooking": {
+      "en": "Cooking",
+      "zh": "烹饪中",
+      "text": "요리 중"
+    },
+    "CookingHub.Texts.Page.stop": {
+      "en": "Stop",
+      "zh": "停止",
+      "text": "중지"
+    },
+    "CookingHub.Texts.Page.clearQueue": {
+      "en": "Clear queue",
+      "zh": "清空队列",
+      "text": "대기열 비우기"
+    },
+    "CookingHub.Texts.Page.stripEmpty": {
+      "en": "Dishes you queue show up here.",
+      "zh": "排队的菜会显示在这里。",
+      "text": "대기열에 넣은 요리가 여기에 표시됩니다."
+    },
+    "CookingHub.Texts.Page.usesItem": {
+      "en": "Showing dishes that use {0}. Click to show all.",
+      "zh": "正在显示用到{0}的菜，点击显示全部。",
+      "text": "{0}을(를) 쓰는 요리만 표시 중. 클릭하면 전부 표시합니다."
+    },
     "CookingHub.Texts.PageCounts.partSeason.One": {
       "en": "{0} seasoning",
       "zh": "{0} 种调味料",
@@ -597,6 +732,11 @@
       "en": "The size of Cooking Hub's tabs and recipe book on the cooking screen, in percent, from 75 to 200. At 0 they use the UI size set in Exiled's Toolkit (its UiScale). If the cooking screen wouldn't fit in the window at this size, the book shrinks until it does.",
       "zh": "烹饪界面上 Cooking Hub 的标签页和菜谱的大小（百分比），范围 75 到 200。设为 0 时跟随 Exiled's Toolkit 的界面大小（它的 UiScale）。按这个大小烹饪界面放不进窗口时，菜谱会缩小到刚好放得下。",
       "text": "요리 화면에 있는 Cooking Hub 탭과 레시피 책의 크기입니다. 퍼센트이며 75부터 200까지입니다. 0이면 Exiled's Toolkit의 UI 크기(UiScale)를 씁니다. 이 크기로 요리 화면이 창에 들어가지 않으면 들어갈 때까지 책이 작아집니다."
+    },
+    "CookingHub.config.Screen.NewLayout": {
+      "en": "When true, the cooking screen shows Cooking Hub's picture menu: a card with a big picture for every dish, filters, and tabs for the chosen dish, the pot and your pantry. When false, the cooking screen looks the way it always has.",
+      "zh": "设为 true 时，烹饪界面会显示 Cooking Hub 的图片菜单：每道菜一张大图卡片，可以筛选，旁边的标签页显示所选菜品、锅和食材库存。设为 false 时，烹饪界面保持原样。",
+      "text": "true이면 요리 화면에 Cooking Hub의 그림 메뉴가 나옵니다. 요리마다 큰 그림 카드가 있고 필터로 골라 볼 수 있으며, 옆의 탭에서 고른 요리, 냄비, 식재료를 볼 수 있습니다. false이면 요리 화면은 지금 그대로입니다."
     }
   }
 }

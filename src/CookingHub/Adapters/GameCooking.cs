@@ -324,7 +324,9 @@ internal sealed partial class GameCooking : ICookGame, IKitchenWatch
 
         var stove = ReadStove(items, available, config, agents, role.InstanceId, hour, places);
 
-        return new CookRead.Ready(new Kitchen(book, level, _cooked, _craftUnlocked, stock, stove, _multiPotLevel, DifficultyExtraParams.CookQualityDelta));
+        var kitchen = new Kitchen(book, level, _cooked, _craftUnlocked, stock, stove, _multiPotLevel, DifficultyExtraParams.CookQualityDelta, _pickDishLevel);
+
+        return new CookRead.Ready(WithMenu(kitchen, config, role, isChinese));
     }
 
     /// <summary>
@@ -702,6 +704,7 @@ internal sealed partial class GameCooking : ICookGame, IKitchenWatch
                 _catalogKey = key;
                 _catalogConfig = config;
                 _multiPotLevel = multiPot == null ? Kitchen.ShippedMultiPotLevel : (int)multiPot.Params2;
+                ReadPickDishLevel(config);
                 _log($"read {book.Items.Count} foods and dishes, {book.Recipes.Count} recipes, {book.Types.Count} food types");
             }));
     }
