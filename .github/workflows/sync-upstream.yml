@@ -1,0 +1,30 @@
+name: Sync fork with upstream
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: github.repository == 'gaoyingqi/SurvivalLog-CookingHub'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Merge upstream main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/AnExiledDev/SurvivalLog-CookingHub.git
+          git fetch upstream main
+          git checkout -B main
+          git merge --no-edit upstream/main
+          git push origin HEAD:main
