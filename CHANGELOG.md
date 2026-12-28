@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.3
+
+- The button that adds a seasoning now shows on the oven, microwave, juicer and coffee machine too. Seasonings raise the quality on every cooker, and Load already put them in there.
+
 ## 0.10.2
 
 - A dish with more than one recipe now shows all of them on the Dish tab. Pick the one you want, and Load and Queue use it.

@@ -101,6 +101,8 @@ internal sealed class FakeGame : ICookGame
 
     public bool IsCooking { get; set; }
 
+    public bool IsHotPot { get; set; }
+
     public int MaxFood { get; set; } = 6;
 
     public IReadOnlyCollection<int>? Allowed { get; set; }
@@ -175,7 +177,7 @@ internal sealed class FakeGame : ICookGame
         new(Book, Level, Cooked, CraftUnlocked, Stock.ToList(), IsStoveOpen ? OpenStove() : null, MultiPotLevel);
 
     private Stove OpenStove() =>
-        new(StoveId, Workbench, Bag, MaxFood, false, IsCooking, 0, Allowed, Pot.ToList(), Forecasts.ToList(), "Stove", 1f, 0, BurnsFuel ? new Fuel(FuelSlots, FuelUsed, FuelPreferred.ToList(), FuelStock.ToList(), IsFuelBackup) : null, SlotsByUnit);
+        new(StoveId, Workbench, Bag, MaxFood, IsHotPot, IsCooking, 0, Allowed, Pot.ToList(), Forecasts.ToList(), "Stove", 1f, 0, BurnsFuel ? new Fuel(FuelSlots, FuelUsed, FuelPreferred.ToList(), FuelStock.ToList(), IsFuelBackup) : null, SlotsByUnit);
 
     public bool IsLoaded() => Override is not CookRead.NoGame;
 

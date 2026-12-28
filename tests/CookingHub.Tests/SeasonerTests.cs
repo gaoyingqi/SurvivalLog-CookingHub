@@ -54,6 +54,20 @@ public class SeasonerTests
     }
 
     [Fact]
+    public void Load_seasons_on_an_oven_and_a_hot_pot_gets_none()
+    {
+        var oven = Stocked(S(3, Salt));
+        var hotPot = Stocked(S(3, Salt));
+
+        oven.BurnsFuel = false;
+        hotPot.IsHotPot = true;
+
+        Assert.True(Load(oven, PorkRice).IsDone);
+        Assert.Equal(new long[] { 1, 2, 3 }, InPot(oven));
+        Assert.Empty(Picked(hotPot.Kitchen(), PorkRice, One(1, Rice), One(2, Pork)));
+    }
+
+    [Fact]
     public void Load_leaves_seasonings_alone_when_the_setting_is_off()
     {
         var game = Stocked(S(3, Salt));

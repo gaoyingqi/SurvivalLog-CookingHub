@@ -36,9 +36,7 @@ public static class Advice
 
         var recipe = kitchen.Book.Recipes[main.RecipeId];
         var nudges = new List<Nudge>();
-        // A cooker without a fire (a juicer, a microwave) gets no seasoning nudge, as the approved screen has it. A power
-        // station with a fuel backup is still one of those, so turning the backup on does not change its advice.
-        var seasoning = stove.Fuel is { IsBackup: false } ? SeasoningToAdd(kitchen, stove) : null;
+        var seasoning = SeasoningToAdd(kitchen, stove);
 
         if (seasoning != null)
         {
@@ -56,10 +54,14 @@ public static class Advice
     public static Stack? FreshFor(Kitchen kitchen, int itemId) =>
         kitchen.Stock.Where(stack => stack.ItemId == itemId && !stack.IsSpoiled && stack.Count > 0).OrderBy(stack => stack.HoursLeft ?? double.MaxValue).FirstOrDefault();
 
-    /// <summary>A seasoning from the player's food that the pot lacks, the one closest to spoiling first, or null. One that could turn the pot into another dish is skipped.</summary>
+    /// <summary>
+    /// A seasoning from the player's food that the pot lacks, the one closest to spoiling first, or null. One that could
+    /// turn the pot into another dish is skipped. The game counts seasonings on every cooker, ovens and juicers too
+    /// (Furniture.RollCookingQuality), so every cooker but the hot pot gets one, the same ones Load puts in.
+    /// </summary>
     public static int? SeasoningToAdd(Kitchen kitchen, Stove stove)
     {
-        if (stove.Room == 0) return null;
+        if (stove.IsHotPot || stove.Room == 0) return null;
 
         return new Seasoner(kitchen, stove, isSpoilingFirst: true).NewKindFor(Seasoner.DishesIn(kitchen.Book, stove), stove.Pot);
     }

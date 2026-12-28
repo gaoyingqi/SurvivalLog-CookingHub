@@ -49,18 +49,33 @@ public class AdviceTests
     }
 
     [Fact]
-    public void A_power_station_gets_no_seasoning_nudge_even_with_its_fuel_backup_on()
+    public void An_oven_gets_the_seasoning_nudge_like_a_stove_as_the_game_counts_seasonings_on_every_cooker()
     {
-        var withoutFire = PorkRiceInPot();
+        var oven = PorkRiceInPot();
         var onBackup = PorkRiceInPot();
 
-        withoutFire.BurnsFuel = false;
+        oven.BurnsFuel = false;
         onBackup.IsFuelBackup = true;
-        withoutFire.Stock.Add(S(1, Salt));
+        oven.Stock.Add(S(1, Salt));
         onBackup.Stock.Add(S(1, Salt));
 
-        Assert.Empty(AdviceOf(withoutFire).Nudges);
-        Assert.Empty(AdviceOf(onBackup).Nudges);
+        var nudge = Assert.Single(AdviceOf(oven).Nudges);
+
+        Assert.Equal(NudgeKind.Season, nudge.Kind);
+        Assert.Equal(Salt, nudge.ItemId);
+        Assert.Equal(18 / 76.0, nudge.PerfectGain ?? -1, 6);
+        Assert.Equal(Salt, Assert.Single(AdviceOf(onBackup).Nudges).ItemId);
+    }
+
+    [Fact]
+    public void A_hot_pot_gets_no_seasoning_nudge_as_Load_puts_none_in_one()
+    {
+        var game = PorkRiceInPot();
+
+        game.IsHotPot = true;
+        game.Stock.Add(S(1, Salt));
+
+        Assert.DoesNotContain(AdviceOf(game).Nudges, nudge => nudge.Kind == NudgeKind.Season);
     }
 
     [Fact]
