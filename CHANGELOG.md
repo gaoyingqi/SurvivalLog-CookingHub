@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.4
+
+- Fixed: when you dragged food from the game's bag, the pot stayed hidden behind the Dish tab, so there was nowhere to drop it. The Pot tab now opens as soon as you start dragging.
+- If you use Storage Hub, update it to 0.19.1 too. It fixes dragging food from its bag column.
+- Made for Survival Log 1.3.25706.
+
 ## 0.10.3
 
 - The button that adds a seasoning now shows on the oven, microwave, juicer and coffee machine too. Seasonings raise the quality on every cooker, and Load already put them in there.

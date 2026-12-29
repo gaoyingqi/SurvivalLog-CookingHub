@@ -567,6 +567,40 @@ public class MenuPageTests
     }
 
     [Fact]
+    public void Dragging_food_out_of_the_games_bag_brings_the_pot_up()
+    {
+        var page = Open(BigKitchen(Stocked()), BigRows);
+
+        PressBagFood(page, button: 0);
+        MoveMouse(page, 103);
+        Assert.False(page.Is(Screen + ".classList.contains('ch-potside')"));
+
+        MoveMouse(page, 120);
+        Assert.True(page.Is(Screen + ".classList.contains('ch-potside')"));
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(2, false)]
+    public void Clicking_food_in_the_games_bag_leaves_the_dish_up(int button, bool isLetGo)
+    {
+        var page = Open(BigKitchen(Stocked()), BigRows);
+
+        PressBagFood(page, button);
+        if (isLetGo) page.Run("fire(cookingPage().getElementById('cookingSystem'), 'mouseup', { clientX: 100, clientY: 100 })");
+        MoveMouse(page, 200);
+
+        Assert.False(page.Is(Screen + ".classList.contains('ch-potside')"));
+    }
+
+    private static void PressBagFood(PageScript page, int button) => page.Run(
+        "var food = new FakeElement('div'); food.className = 'item'; cookingPage().getElementById('backpackGrid').appendChild(food); " +
+        $"fire(food, 'mousedown', {{ button: {button}, clientX: 100, clientY: 100 }})");
+
+    private static void MoveMouse(PageScript page, int x) =>
+        page.Run($"fire(cookingPage().getElementById('cookingSystem'), 'mousemove', {{ clientX: {x}, clientY: 100 }})");
+
+    [Fact]
     public void Each_filter_counts_its_dishes_and_a_second_press_shows_them_all_again()
     {
         var game = Stocked();

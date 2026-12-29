@@ -1339,13 +1339,47 @@
       // Typing must not walk the player around, so the game's keys pause while the box has focus.
       send(state.isTyping ? 'focus|1' : 'focus|0');
     };
-    state.onDown = function (e) { state.down = { x: e.clientX, y: e.clientY }; };
+    state.onDown = function (e) {
+      state.down = { x: e.clientX, y: e.clientY };
+      watchBagDrag(state, e);
+    };
     state.onClick = function (e) { clickOnPot(state, e); };
     doc.addEventListener('input', state.onInput, true);
     doc.addEventListener('focusin', state.onFocus, true);
     doc.addEventListener('focusout', state.onFocus, true);
     doc.addEventListener('mousedown', state.onDown, true);
     doc.addEventListener('click', state.onClick, true);
+  }
+
+  // Food dragged out of the game's bag panel needs the pot in sight to be dropped on, so the pot comes up once the
+  // mouse has moved far enough to be a drag. The mouse is followed only from the press until then, or until it is let go.
+  function watchBagDrag(state, e) {
+    if (state.endBagDrag) state.endBagDrag();
+
+    var item = e.button === 0 ? e.target.closest('.item') : null;
+
+    if (!item || !item.closest('#backpackGrid')) return;
+
+    var doc = state.doc;
+    var onMove = function (move) {
+      if (!isDragged(state.down, move)) return;
+
+      end();
+      showPot();
+    };
+    var end = function () {
+      state.endBagDrag = null;
+      doc.removeEventListener('mousemove', onMove, true);
+      doc.removeEventListener('mouseup', end, true);
+    };
+
+    state.endBagDrag = end;
+    doc.addEventListener('mousemove', onMove, true);
+    doc.addEventListener('mouseup', end, true);
+  }
+
+  function isDragged(down, e) {
+    return Math.abs(e.clientX - down.x) > DRAG_PX || Math.abs(e.clientY - down.y) > DRAG_PX;
   }
 
   function closeMenu(doc) {
@@ -1361,6 +1395,7 @@
     if (state.isTyping) send('focus|0');
     if (note) note.remove();
 
+    if (state.endBagDrag) state.endBagDrag();
     dropBagColumn(state);
     closeSwap(state);
     window.removeEventListener('slbagcolumn', onBagColumnChange);
@@ -2366,7 +2401,7 @@
 
     var down = state.down;
 
-    if (down && (Math.abs(e.clientX - down.x) > DRAG_PX || Math.abs(e.clientY - down.y) > DRAG_PX)) return;
+    if (down && isDragged(down, e)) return;
 
     var stack = potStack(Number(item.id));
 
