@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.5
+
+- Fixed: a small nudge of the mouse while you clicked food in the bag could open the Pot tab. It now opens only when the food is really being dragged.
+
 ## 0.10.4
 
 - Fixed: when you dragged food from the game's bag, the pot stayed hidden behind the Dish tab, so there was nowhere to drop it. The Pot tab now opens as soon as you start dragging.

@@ -579,6 +579,41 @@ public class MenuPageTests
         Assert.True(page.Is(Screen + ".classList.contains('ch-potside')"));
     }
 
+    // The game starts a drag past 5 px, measured on the page before it was shrunk to fit the window.
+    [Theory]
+    [InlineData("", 105, false)]
+    [InlineData("", 106, true)]
+    [InlineData("0.5", 102, false)]
+    [InlineData("0.5", 103, true)]
+    public void The_pot_comes_up_when_the_game_starts_the_drag(string zoom, int x, bool isPotUp)
+    {
+        var page = Open(BigKitchen(Stocked()), BigRows);
+
+        page.Run($"cookingPage().body.style.zoom = '{zoom}'");
+        PressBagFood(page, button: 0);
+        MoveMouse(page, x);
+
+        Assert.Equal(isPotUp, page.Is(Screen + ".classList.contains('ch-potside')"));
+    }
+
+    [Fact]
+    public void Closing_the_screen_while_food_is_held_leaves_the_dish_up_next_time()
+    {
+        var kitchen = BigKitchen(Stocked());
+        var page = Open(kitchen, BigRows);
+
+        PressBagFood(page, button: 0);
+        page.Cooking(CookView.NoOverlay());
+        MoveMouse(page, 300);
+
+        Assert.Equal(0, Count(page, "(cookingPage().captures.mousemove || [])"));
+
+        page.Cooking(Overlay(kitchen));
+        Draw(page);
+
+        Assert.False(page.Is(Screen + ".classList.contains('ch-potside')"));
+    }
+
     [Theory]
     [InlineData(0, true)]
     [InlineData(2, false)]

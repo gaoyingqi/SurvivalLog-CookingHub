@@ -966,8 +966,9 @@
     locked: ['#7f858d', [['path', { d: 'M3.6 5.6h4.8v3.4H3.6zM4.6 5.6V4.4a1.4 1.4 0 0 1 2.8 0v1.2', fill: 'none', stroke: '#17130f', 'stroke-width': '1.2' }]]],
     fav: ['#ffc933', [['path', { d: 'M6 2.4 7.1 4.8 9.7 5.1 7.8 6.9 8.3 9.5 6 8.2 3.7 9.5 4.2 6.9 2.3 5.1 4.9 4.8z', fill: '#4a3405' }]]]
   };
-  // A press that moved further than this was a drag.
-  var DRAG_PX = 4;
+  // The game starts a drag once the mouse has moved further than this, measured before the page was shrunk to fit the
+  // window (webui-bag.js, runDragFrame).
+  var DRAG_PX = 5;
 
   // A small drawing as a CSS picture, so a tile needs no element for it. circle puts a disc of that colour behind it.
   function cssIcon(shapes, color, circle) {
@@ -1362,7 +1363,7 @@
 
     var doc = state.doc;
     var onMove = function (move) {
-      if (!isDragged(state.down, move)) return;
+      if (!isDragged(state, move)) return;
 
       end();
       showPot();
@@ -1378,8 +1379,11 @@
     doc.addEventListener('mouseup', end, true);
   }
 
-  function isDragged(down, e) {
-    return Math.abs(e.clientX - down.x) > DRAG_PX || Math.abs(e.clientY - down.y) > DRAG_PX;
+  function isDragged(state, e) {
+    var zoom = parseFloat(state.doc.body.style.zoom) || 1;
+    var limit = DRAG_PX * zoom;
+
+    return Math.abs(e.clientX - state.down.x) > limit || Math.abs(e.clientY - state.down.y) > limit;
   }
 
   function closeMenu(doc) {
@@ -2399,9 +2403,7 @@
     if (box && !box.contains(e.target)) closeSwap(state);
     if (!item || !state.potGrid.contains(item) || overlay.cooking) return;
 
-    var down = state.down;
-
-    if (down && isDragged(down, e)) return;
+    if (state.down && isDragged(state, e)) return;
 
     var stack = potStack(Number(item.id));
 
