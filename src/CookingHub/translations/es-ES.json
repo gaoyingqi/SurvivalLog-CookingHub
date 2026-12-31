@@ -1,0 +1,693 @@
+{
+  "format": 1,
+  "language": "es-ES",
+  "name": "Español",
+  "author": "Exiled",
+  "machine": true,
+  "entries": {
+    "CookingHub.Texts.NoGame": {
+      "en": "Load a game first.",
+      "zh": "请先载入游戏。",
+      "text": "Primero carga una partida."
+    },
+    "CookingHub.Texts.NotReady": {
+      "en": "Can't cook right now: {0}.",
+      "zh": "现在无法烹饪：{0}。",
+      "text": "Ahora no se puede cocinar: {0}."
+    },
+    "CookingHub.Texts.Away": {
+      "en": "you are away from home",
+      "zh": "你不在家中",
+      "text": "no estás en casa"
+    },
+    "CookingHub.Texts.ReadFailed": {
+      "en": "your food could not be read, see BepInEx/LogOutput.log",
+      "zh": "无法读取食材，详见 BepInEx/LogOutput.log",
+      "text": "no se pudo leer tu comida, mira BepInEx/LogOutput.log"
+    },
+    "CookingHub.Texts.Loading": {
+      "en": "the recipes are still loading",
+      "zh": "菜谱还在加载",
+      "text": "las recetas aún se están cargando"
+    },
+    "CookingHub.Texts.Failed": {
+      "en": "Something went wrong in Cooking Hub. See BepInEx/LogOutput.log.",
+      "zh": "Cooking Hub 出错了，详见 BepInEx/LogOutput.log。",
+      "text": "Algo ha fallado en Cooking Hub. Consulta BepInEx/LogOutput.log."
+    },
+    "CookingHub.Texts.NoStove": {
+      "en": "Open a stove's cooking screen first.",
+      "zh": "请先打开灶具的烹饪界面。",
+      "text": "Abre primero la pantalla de cocina de un fogón."
+    },
+    "CookingHub.Texts.Cooking": {
+      "en": "This stove is already cooking.",
+      "zh": "这个灶具正在烹饪。",
+      "text": "Este fogón ya está cocinando."
+    },
+    "CookingHub.Texts.NoRecipe": {
+      "en": "Cooking Hub can't find that recipe.",
+      "zh": "找不到这个菜谱。",
+      "text": "Cooking Hub no encuentra esa receta."
+    },
+    "CookingHub.Texts.EmptyRefused": {
+      "en": "The food in the pot could not be put back, so nothing was loaded.",
+      "zh": "锅里的食材放不回去，所以没有放入新食材。",
+      "text": "No se pudo devolver la comida de la olla, así que no se ha cargado nada."
+    },
+    "CookingHub.Texts.AddedDish": {
+      "en": "Added {0} to the pot as one more dish.",
+      "zh": "已把{0}作为又一道菜放进锅里。",
+      "text": "Se ha añadido {0} a la olla como un plato más."
+    },
+    "CookingHub.Texts.PotFull": {
+      "en": "The pot is full.",
+      "zh": "锅已经满了。",
+      "text": "La olla está llena."
+    },
+    "CookingHub.Texts.StoveRefuses": {
+      "en": "This stove can't cook {0}.",
+      "zh": "这个灶具不能做{0}。",
+      "text": "En este fogón no se puede cocinar {0}."
+    },
+    "CookingHub.Texts.TooBig": {
+      "en": "{0} needs {1} slots and this stove has {2}.",
+      "zh": "{0}需要 {1} 格，这个灶具只有 {2} 格。",
+      "text": "{0} necesita {1} espacios y este fogón tiene {2}."
+    },
+    "CookingHub.Texts.NotEnough": {
+      "en": "Not enough fresh food for {0}.",
+      "zh": "新鲜食材不够做{0}。",
+      "text": "No hay suficiente comida fresca para {0}."
+    },
+    "CookingHub.Texts.Filled": {
+      "en": "Loaded the ingredients for {0}.",
+      "zh": "已为{0}放好食材。",
+      "text": "Ingredientes cargados para {0}."
+    },
+    "CookingHub.Texts.MovedSome": {
+      "en": "Moved {0} of {1}. The game wouldn't take the rest.",
+      "zh": "已放入 {0}/{1} 份，其余的放不进去。",
+      "text": "Se han movido {0} de {1}. El juego no aceptó el resto."
+    },
+    "CookingHub.Texts.NoneLeft": {
+      "en": "No fresh {0} left.",
+      "zh": "没有新鲜的{0}了。",
+      "text": "No queda nada fresco de {0}."
+    },
+    "CookingHub.Texts.Added": {
+      "en": "Added {0}.",
+      "zh": "已加入{0}。",
+      "text": "Añadido: {0}."
+    },
+    "CookingHub.Texts.MoveRefused": {
+      "en": "The game wouldn't move that.",
+      "zh": "没能移动这份食材。",
+      "text": "El juego no permitió mover eso."
+    },
+    "CookingHub.Texts.NothingSpoiled": {
+      "en": "No spoiled {0} in the pot.",
+      "zh": "锅里没有变质的{0}。",
+      "text": "En la olla no hay {0} en mal estado."
+    },
+    "CookingHub.Texts.Swapped": {
+      "en": "Swapped the spoiled {0} for a fresh one.",
+      "zh": "已把变质的{0}换成新鲜的。",
+      "text": "Se ha cambiado lo podrido por fresco: {0}."
+    },
+    "CookingHub.Texts.NoFuelStove": {
+      "en": "This stove does not burn fuel.",
+      "zh": "这个灶具不用燃料。",
+      "text": "Este fogón no usa combustible."
+    },
+    "CookingHub.Texts.FuelFull": {
+      "en": "The fuel slots are full.",
+      "zh": "燃料格已满。",
+      "text": "Los espacios de combustible están llenos."
+    },
+    "CookingHub.Texts.FuelByHand": {
+      "en": "Put one fuel in by hand first. Top up adds more of the same kind.",
+      "zh": "请先手动放入一份燃料，补充时会加入同一种燃料。",
+      "text": "Primero pon un combustible a mano. Rellenar añade más del mismo tipo."
+    },
+    "CookingHub.Texts.NoFuelLeft": {
+      "en": "No more of this stove's fuel in your bag or storage.",
+      "zh": "背包和储物中没有这个灶具用的燃料了。",
+      "text": "No queda combustible para este fogón en tu mochila ni en el almacenamiento."
+    },
+    "CookingHub.Texts.FuelAdded": {
+      "en": "Added {0} fuel.",
+      "zh": "已加入 {0} 份燃料。",
+      "text": "Combustible añadido: {0}."
+    },
+    "CookingHub.Texts.FuelRefused": {
+      "en": "The game wouldn't take the fuel.",
+      "zh": "燃料放不进去。",
+      "text": "El juego no aceptó el combustible."
+    },
+    "CookingHub.Texts.NoLast": {
+      "en": "Nothing has been cooked on this stove since the game started.",
+      "zh": "本次启动游戏后，这个灶具还没有做过菜。",
+      "text": "No se ha cocinado nada en este fogón desde que se inició el juego."
+    },
+    "CookingHub.Texts.ToastSource": {
+      "en": "Cooking Hub",
+      "zh": "烹饪中心",
+      "text": "Cooking Hub"
+    },
+    "CookingHub.Texts.DishStored": {
+      "en": "Put {0} away in {1}.",
+      "zh": "已把{0}放进{1}。",
+      "text": "Guardado en {1}: {0}."
+    },
+    "CookingHub.Texts.DishStays": {
+      "en": "{0} stays in the stove because no storage is tagged for it.",
+      "zh": "{0}留在灶具里：没有带相应标签的储物。",
+      "text": "{0} se queda en el fogón porque ningún almacenamiento tiene su etiqueta."
+    },
+    "CookingHub.Texts.DishStaysFull": {
+      "en": "{0} stays in the stove because {1} is full.",
+      "zh": "{0}留在灶具里：{1}已满。",
+      "text": "{0} se queda en el fogón porque no queda sitio en {1}."
+    },
+    "CookingHub.Texts.DishStaysAllFull": {
+      "en": "{0} stays in the stove because {1} and every other storage that takes it are full.",
+      "zh": "{0}留在灶具里：{1}和其他能放它的储物都满了。",
+      "text": "{0} se queda en el fogón porque no queda sitio en {1} ni en ningún otro almacenamiento que lo acepte."
+    },
+    "CookingHub.Texts.DishStaysQueue": {
+      "en": " The stove's queue waits until the dish is out. Cooking Hub tries again every {0} seconds.",
+      "zh": "这个灶具的队列要等这道菜取出后才继续，每 {0} 秒会再试一次。",
+      "text": " La cola del fogón espera hasta que saques el plato. Cooking Hub lo intenta de nuevo cada {0} segundos."
+    },
+    "CookingHub.Texts.Queued": {
+      "en": "Queued {0}.",
+      "zh": "已将{0}加入队列。",
+      "text": "En cola: {0}."
+    },
+    "CookingHub.Texts.QueueFull": {
+      "en": "The queue is full.",
+      "zh": "队列已满。",
+      "text": "La cola está llena."
+    },
+    "CookingHub.Texts.SetAside": {
+      "en": "The ingredients for {0} are reserved for queued dishes.",
+      "zh": "做{0}的食材已留给排队的菜。",
+      "text": "Los ingredientes para {0} están reservados para los platos en cola."
+    },
+    "CookingHub.Texts.Unqueued": {
+      "en": "Removed {0} from the queue.",
+      "zh": "已将{0}移出队列。",
+      "text": "Fuera de la cola: {0}."
+    },
+    "CookingHub.Texts.QueueCleared": {
+      "en": "Cleared the queue.",
+      "zh": "已清空队列。",
+      "text": "Cola vaciada."
+    },
+    "CookingHub.Texts.QueueStarted": {
+      "en": "Started {0} from the queue on {1}.",
+      "zh": "已从队列开始在{1}做{0}。",
+      "text": "Se ha empezado {0} de la cola en {1}."
+    },
+    "CookingHub.Texts.QueueNotStarted": {
+      "en": "Loaded {1} for {0} from the queue, but it didn't start cooking. Press Start Cooking yourself.",
+      "zh": "已从队列为{0}在{1}放好食材，但没有开始烹饪。请手动点击「开始烹饪」。",
+      "text": "Se ha cargado {1} para {0} de la cola, pero no empezó a cocinarse. Pulsa tú Empezar a cocinar."
+    },
+    "CookingHub.Texts.QueueNoHeat": {
+      "en": "{0} has dishes queued but no fuel or power.",
+      "zh": "{0}有排队的菜，但没有燃料或电力。",
+      "text": "{0} tiene platos en cola, pero no tiene combustible ni electricidad."
+    },
+    "CookingHub.Texts.QueueShort": {
+      "en": "{0} has dishes queued but not enough fresh food for any of them.",
+      "zh": "{0}有排队的菜，但新鲜食材不够做其中任何一道。",
+      "text": "{0} tiene platos en cola, pero no hay suficiente comida fresca para ninguno."
+    },
+    "CookingHub.Texts.Starting": {
+      "en": "Loaded the ingredients for {0}. Starting to cook.",
+      "zh": "已为{0}放好食材，正在开始烹饪。",
+      "text": "Ingredientes cargados para {0}. Empezando a cocinar."
+    },
+    "CookingHub.Texts.Bag": {
+      "en": "Bag",
+      "zh": "背包",
+      "text": "Mochila"
+    },
+    "CookingHub.Texts.Storage": {
+      "en": "Storage",
+      "zh": "储物",
+      "text": "Almacenamiento"
+    },
+    "CookingHub.Texts.Pot": {
+      "en": "Pot",
+      "zh": "锅中",
+      "text": "Olla"
+    },
+    "CookingHub.Texts.Page.tabPantry": {
+      "en": "Pantry",
+      "zh": "食材库存",
+      "text": "Despensa"
+    },
+    "CookingHub.Texts.Page.fAll": {
+      "en": "All",
+      "zh": "全部",
+      "text": "Todos"
+    },
+    "CookingHub.Texts.Page.fLocked": {
+      "en": "Locked",
+      "zh": "未解锁",
+      "text": "Bloqueado"
+    },
+    "CookingHub.Texts.Page.sortBy": {
+      "en": "Sort:",
+      "zh": "排序：",
+      "text": "Ordenar:"
+    },
+    "CookingHub.Texts.Page.sNone": {
+      "en": "Default",
+      "zh": "默认",
+      "text": "Por defecto"
+    },
+    "CookingHub.Texts.Page.sSatiety": {
+      "en": "Satiety",
+      "zh": "饱腹",
+      "text": "Saciedad"
+    },
+    "CookingHub.Texts.Page.sStamina": {
+      "en": "Stamina",
+      "zh": "精力",
+      "text": "Energía"
+    },
+    "CookingHub.Texts.Page.sMorale": {
+      "en": "Morale",
+      "zh": "心态",
+      "text": "Moral"
+    },
+    "CookingHub.Texts.Page.sHealth": {
+      "en": "Fitness",
+      "zh": "健康",
+      "text": "Salud"
+    },
+    "CookingHub.Texts.Page.sVitality": {
+      "en": "Life",
+      "zh": "生命",
+      "text": "Vida"
+    },
+    "CookingHub.Texts.Page.sQuality": {
+      "en": "Quality",
+      "zh": "品质",
+      "text": "Calidad"
+    },
+    "CookingHub.Texts.Page.sSpoil": {
+      "en": "Spoils first",
+      "zh": "最快变质",
+      "text": "Se pudre antes"
+    },
+    "CookingHub.Texts.Page.anyType": {
+      "en": "any {0}",
+      "zh": "任意{0}",
+      "text": "cualquier {0}"
+    },
+    "CookingHub.Texts.Page.pSpoiled": {
+      "en": "{0} spoiled",
+      "zh": "{0} 份已变质",
+      "text": "Podridos: {0}"
+    },
+    "CookingHub.Texts.Page.listComma": {
+      "en": ", ",
+      "zh": "、",
+      "text": ", "
+    },
+    "CookingHub.Texts.Page.clause": {
+      "en": "{0}, {1}",
+      "zh": "{0}，{1}",
+      "text": "{0}, {1}"
+    },
+    "CookingHub.Texts.Page.pKeeps": {
+      "en": "Keeps",
+      "zh": "不会变质",
+      "text": "No se pudre"
+    },
+    "CookingHub.Texts.Page.pEmpty": {
+      "en": "You have no food to cook with.",
+      "zh": "你没有可用于烹饪的食材。",
+      "text": "No tienes comida para cocinar."
+    },
+    "CookingHub.Texts.Page.hours": {
+      "en": "{0} h",
+      "zh": "{0} 小时",
+      "text": "{0} h"
+    },
+    "CookingHub.Texts.Page.days": {
+      "en": "{0} d",
+      "zh": "{0} 天",
+      "text": "{0} d"
+    },
+    "CookingHub.Texts.Page.tPerfect": {
+      "en": "Perfect",
+      "zh": "完美",
+      "text": "Perfecto"
+    },
+    "CookingHub.Texts.Page.tGood": {
+      "en": "Good",
+      "zh": "优良",
+      "text": "Bueno"
+    },
+    "CookingHub.Texts.Page.tNormal": {
+      "en": "Average",
+      "zh": "普通",
+      "text": "Común"
+    },
+    "CookingHub.Texts.Page.tFail": {
+      "en": "Failed",
+      "zh": "失败",
+      "text": "Fallido"
+    },
+    "CookingHub.Texts.Page.partFresh": {
+      "en": "All ingredients fresh",
+      "zh": "食材全部新鲜",
+      "text": "Todos los ingredientes frescos"
+    },
+    "CookingHub.Texts.Page.partRotten": {
+      "en": "Spoiled ingredient",
+      "zh": "有变质食材",
+      "text": "Ingrediente podrido"
+    },
+    "CookingHub.Texts.Page.partExact": {
+      "en": "Exact recipe",
+      "zh": "精确配方",
+      "text": "Receta exacta"
+    },
+    "CookingHub.Texts.Page.partStove": {
+      "en": "Stove quality",
+      "zh": "灶具品质",
+      "text": "Calidad del fogón"
+    },
+    "CookingHub.Texts.Page.partDifficulty": {
+      "en": "Difficulty",
+      "zh": "难度",
+      "text": "Dificultad"
+    },
+    "CookingHub.Texts.Page.nSeason": {
+      "en": "Add {0}",
+      "zh": "加入{0}",
+      "text": "Añadir {0}"
+    },
+    "CookingHub.Texts.Page.nSwap": {
+      "en": "Swap the spoiled {0} for fresh",
+      "zh": "把变质的{0}换成新鲜的",
+      "text": "Cambiar lo podrido por fresco: {0}"
+    },
+    "CookingHub.Texts.Page.nGain": {
+      "en": "about +{0} Perfect",
+      "zh": "完美约 +{0}",
+      "text": "aprox. +{0} a Perfecto"
+    },
+    "CookingHub.Texts.Page.searchFood": {
+      "en": "Search dishes or food",
+      "zh": "搜索菜品或食材",
+      "text": "Buscar platos o comida"
+    },
+    "CookingHub.Texts.Page.fNew": {
+      "en": "New",
+      "zh": "新菜",
+      "text": "Nuevo"
+    },
+    "CookingHub.Texts.Page.missing": {
+      "en": "Missing: {0}",
+      "zh": "缺少：{0}",
+      "text": "Falta: {0}"
+    },
+    "CookingHub.Texts.Page.load": {
+      "en": "Load",
+      "zh": "放入",
+      "text": "Cargar"
+    },
+    "CookingHub.Texts.Page.queue": {
+      "en": "Queue",
+      "zh": "排队",
+      "text": "A la cola"
+    },
+    "CookingHub.Texts.Page.unqueue": {
+      "en": "Remove",
+      "zh": "移除",
+      "text": "Quitar"
+    },
+    "CookingHub.Texts.Page.waiting": {
+      "en": "waiting",
+      "zh": "等待中",
+      "text": "en espera"
+    },
+    "CookingHub.Texts.Page.queueShortChip": {
+      "en": "short of food",
+      "zh": "食材不足",
+      "text": "falta comida"
+    },
+    "CookingHub.Texts.Page.spoiledWord": {
+      "en": "spoiled",
+      "zh": "已变质",
+      "text": "podrido"
+    },
+    "CookingHub.Texts.Page.unlearnedChip": {
+      "en": "not learned",
+      "zh": "未学会",
+      "text": "sin aprender"
+    },
+    "CookingHub.Texts.Page.showsAt": {
+      "en": "cooking level {0}",
+      "zh": "烹饪等级 {0}",
+      "text": "nivel de cocina {0}"
+    },
+    "CookingHub.Texts.Page.pantryNote": {
+      "en": "Click a food to put one in the pot from your bag or storage.",
+      "zh": "点击食材，从背包或储物放一份到锅里。",
+      "text": "Haz clic en una comida para poner una unidad en la olla desde tu mochila o el almacenamiento."
+    },
+    "CookingHub.Texts.Page.speed": {
+      "en": "x{0} speed",
+      "zh": "{0} 倍速度",
+      "text": "velocidad x{0}"
+    },
+    "CookingHub.Texts.Page.quality": {
+      "en": "+{0} quality",
+      "zh": "品质 +{0}",
+      "text": "+{0} de calidad"
+    },
+    "CookingHub.Texts.Page.cookTime": {
+      "en": "Cook time {0}",
+      "zh": "烹饪时间 {0}",
+      "text": "Tiempo de cocción {0}"
+    },
+    "CookingHub.Texts.Page.hm": {
+      "en": "{0}h {1}m",
+      "zh": "{0}小时{1}分",
+      "text": "{0} h {1} min"
+    },
+    "CookingHub.Texts.Page.mins": {
+      "en": "{0}m",
+      "zh": "{0}分",
+      "text": "{0} min"
+    },
+    "CookingHub.Texts.Page.repeat": {
+      "en": "Repeat last: {0}",
+      "zh": "重做上一道：{0}",
+      "text": "Repetir último: {0}"
+    },
+    "CookingHub.Texts.Page.topUp": {
+      "en": "Top up from storage ({0})",
+      "zh": "从储物补充（{0}）",
+      "text": "Rellenar del almacenamiento ({0})"
+    },
+    "CookingHub.Texts.Page.whyLevel": {
+      "en": "Cooking level {0}: rolls {1}-100",
+      "zh": "烹饪等级 {0}：掷点 {1}-100",
+      "text": "Nivel de cocina {0}: tirada de {1}-100"
+    },
+    "CookingHub.Texts.Traded": {
+      "en": "Swapped {0} for {1}.",
+      "zh": "已把{0}换成{1}。",
+      "text": "Cambio hecho: {0} por {1}."
+    },
+    "CookingHub.Texts.NotInPot": {
+      "en": "That food is no longer in the pot.",
+      "zh": "这份食材已经不在锅里了。",
+      "text": "Esa comida ya no está en la olla."
+    },
+    "CookingHub.Texts.Page.tabDish": {
+      "en": "Dish",
+      "zh": "菜品",
+      "text": "Plato"
+    },
+    "CookingHub.Texts.Page.fCanCook": {
+      "en": "Can cook",
+      "zh": "能做",
+      "text": "Puedes cocinar"
+    },
+    "CookingHub.Texts.Page.fNotMade": {
+      "en": "Not made",
+      "zh": "没做过",
+      "text": "Sin hacer"
+    },
+    "CookingHub.Texts.Page.fFav": {
+      "en": "Favorites",
+      "zh": "收藏",
+      "text": "Favoritos"
+    },
+    "CookingHub.Texts.Page.fMix": {
+      "en": "Mixes",
+      "zh": "混合菜",
+      "text": "Mezclas"
+    },
+    "CookingHub.Texts.Page.otherCookers": {
+      "en": "Dishes for other cookers",
+      "zh": "其他灶具的菜",
+      "text": "Platos para otros aparatos"
+    },
+    "CookingHub.Texts.Page.cookOn": {
+      "en": "Cook this on: {0}",
+      "zh": "请用这些灶具做：{0}",
+      "text": "Cocínalo en: {0}"
+    },
+    "CookingHub.Texts.Page.cookOnNone": {
+      "en": "No cooker can make this.",
+      "zh": "没有灶具能做这道菜。",
+      "text": "Ningún aparato puede hacer esto."
+    },
+    "CookingHub.Texts.Page.pickDish": {
+      "en": "Click a dish to see what it needs.",
+      "zh": "点击菜品，查看需要的食材。",
+      "text": "Haz clic en un plato para ver lo que necesita."
+    },
+    "CookingHub.Texts.Page.rSlots": {
+      "en": "This stove holds {0} ingredients. Seasonings take a slot too.",
+      "zh": "这个灶具能放 {0} 份食材，调味料也占一格。",
+      "text": "En este fogón caben {0} ingredientes. Los condimentos también ocupan un espacio."
+    },
+    "CookingHub.Texts.Page.rMulti": {
+      "en": "From cooking level {0}, one pot can cook several dishes.",
+      "zh": "烹饪等级 {0} 起，一锅可以做多道菜。",
+      "text": "Desde el nivel de cocina {0}, una olla puede cocinar varios platos."
+    },
+    "CookingHub.Texts.Page.rMode": {
+      "en": "From cooking level {0}, you can pick {1} or {2} under the pot.",
+      "zh": "烹饪等级 {0} 起，可以在锅下方选择「{1}」或「{2}」。",
+      "text": "Desde el nivel de cocina {0}, puedes elegir {1} o {2} debajo de la olla."
+    },
+    "CookingHub.Texts.Page.struggle": {
+      "en": "Nothing in the pot makes a dish, so it will cook {0}.",
+      "zh": "锅里的食材做不成任何菜，会做出{0}。",
+      "text": "Con lo que hay en la olla no sale ningún plato, así que se cocinará {0}."
+    },
+    "CookingHub.Texts.Page.spare": {
+      "en": "No dish uses {0}, so it goes back to your bag.",
+      "zh": "没有菜用到{0}，做完后会退回背包。",
+      "text": "Ningún plato usa {0}, así que vuelve a tu mochila."
+    },
+    "CookingHub.Texts.Page.swapFor": {
+      "en": "Swap {0} for:",
+      "zh": "把{0}换成：",
+      "text": "Cambiar {0} por:"
+    },
+    "CookingHub.Texts.Page.fNear": {
+      "en": "One thing missing",
+      "zh": "只差一样",
+      "text": "Falta una cosa"
+    },
+    "CookingHub.Texts.Page.fShort": {
+      "en": "Missing food",
+      "zh": "食材不足",
+      "text": "Falta comida"
+    },
+    "CookingHub.Texts.Page.tabPot": {
+      "en": "Pot",
+      "zh": "锅中",
+      "text": "Olla"
+    },
+    "CookingHub.Texts.Page.idle": {
+      "en": "Not cooking",
+      "zh": "没有在烹饪",
+      "text": "Sin cocinar"
+    },
+    "CookingHub.Texts.Page.cooking": {
+      "en": "Cooking",
+      "zh": "烹饪中",
+      "text": "Cocinando"
+    },
+    "CookingHub.Texts.Page.stop": {
+      "en": "Stop",
+      "zh": "停止",
+      "text": "Detener"
+    },
+    "CookingHub.Texts.Page.clearQueue": {
+      "en": "Clear queue",
+      "zh": "清空队列",
+      "text": "Vaciar cola"
+    },
+    "CookingHub.Texts.Page.stripEmpty": {
+      "en": "Dishes you queue show up here.",
+      "zh": "排队的菜会显示在这里。",
+      "text": "Aquí aparecen los platos que pones en cola."
+    },
+    "CookingHub.Texts.Page.usesItem": {
+      "en": "Showing dishes that use {0}. Click to show all.",
+      "zh": "正在显示用到{0}的菜，点击显示全部。",
+      "text": "Mostrando platos que usan {0}. Haz clic para verlos todos."
+    },
+    "CookingHub.Texts.PageCounts.partSeason.One": {
+      "en": "{0} seasoning",
+      "zh": "{0} 种调味料",
+      "text": "{0} condimento"
+    },
+    "CookingHub.Texts.PageCounts.partSeason.Many": {
+      "en": "{0} seasonings",
+      "zh": "{0} 种调味料",
+      "text": "{0} condimentos",
+      "counts": {
+        "one": "{0} condimento",
+        "other": "{0} condimentos"
+      }
+    },
+    "CookingHub.about.Description": {
+      "en": "A better stove screen with tabs, a searchable recipe book with odds, Load from storage, a cooking queue, Repeat last and fuel top up. The cooking screen shows the chance of each quality, why, and what would raise it, and you can add a seasoning or swap a spoiled ingredient in one click. Cook now lists every dish the stove can make from your bag and home storage. Queued dishes start on their own once you take a stove's finished dishes out. Pantry shows all your food and what spoils soonest. You can also have finished dishes put away by storage tag.",
+      "zh": "更好的灶具界面：标签页、可搜索并显示概率的菜谱、从储物放入、烹饪队列、重做上一道和补充燃料。烹饪界面会显示各品质的概率、原因和提高方法，一键就能加入调味料或换掉变质食材。「现在能做」列出这个灶具用背包和家中储物能做的每道菜。取走灶具里做好的菜后，排队的菜会自动开始烹饪。「食材库存」显示你所有的食材以及最快变质的。还可以打开按储物标签自动收菜。",
+      "text": "Una pantalla de cocina mejor, con pestañas, un recetario con buscador y probabilidades, Cargar desde el almacenamiento, una cola de cocina, Repetir último y relleno de combustible. La pantalla de cocina muestra la probabilidad de cada calidad, por qué y qué la subiría, y puedes añadir un condimento o cambiar un ingrediente podrido con un clic. Cocinar ahora muestra todos los platos que el fogón puede hacer con lo que hay en tu mochila y en el almacenamiento de casa. Los platos en cola empiezan solos cuando sacas del fogón los platos terminados. Despensa muestra toda tu comida y lo que se pudre antes. También puedes hacer que los platos terminados se guarden según las etiquetas del almacenamiento."
+    },
+    "CookingHub.config.Diagnostics.LogToFile": {
+      "en": "When true, what Cooking Hub does is also written to BepInEx\\cooking-hub.log, which is kept between game starts. Turn it on when reporting a problem.",
+      "zh": "设为 true 时，Cooking Hub 的操作也会写入 BepInEx\\cooking-hub.log，该文件在重启游戏后保留。报告问题时再打开。",
+      "text": "Si está activado, lo que hace Cooking Hub también se escribe en BepInEx\\cooking-hub.log, que se conserva al reiniciar el juego. Actívalo cuando vayas a informar de un problema."
+    },
+    "CookingHub.config.General.FillSpoilingFirst": {
+      "en": "When true, Load and Repeat last fill the pot with the food closest to spoiling first. When false, they use the freshest food first.",
+      "zh": "设为 true 时，「放入」和「重做上一道」会优先使用快变质的食材。设为 false 时，优先使用最新鲜的食材。",
+      "text": "Si está activado, Cargar y Repetir último ponen primero en la olla la comida que está más cerca de pudrirse. Si está desactivado, usan primero la comida más fresca."
+    },
+    "CookingHub.config.General.UseSeasonings": {
+      "en": "When true, Load, Repeat last and queued dishes also put in the seasonings you have, closest to spoiling first, until the pot is full or one more wouldn't raise the quality. A seasoning that would turn the pot into a different dish is skipped, and so is one a queued dish needs. When false, only the dish's own ingredients go in.",
+      "zh": "设为 true 时，「放入」「重做上一道」和排队的菜会自动加入你有的调味料，快变质的先用，直到锅满或再加也不能提高品质。会让锅里变成另一道菜的调味料不会加，排队的菜要用的也不会加。设为 false 时，只放这道菜本身的食材。",
+      "text": "Si está activado, Cargar, Repetir último y los platos en cola también ponen los condimentos que tengas, primero los que están más cerca de pudrirse, hasta que la olla esté llena o uno más no suba la calidad. Se salta el condimento que convertiría la olla en otro plato y también el que necesite un plato en cola. Si está desactivado, solo se ponen los ingredientes del propio plato."
+    },
+    "CookingHub.config.General.ShowOdds": {
+      "en": "When true, the cooking screen shows the chance of each quality under every dish it says the pot will make, with the reasons and what would raise it.",
+      "zh": "设为 true 时，烹饪界面会在锅里将做出的每道菜下方显示各品质的概率、原因，以及怎样提高。",
+      "text": "Si está activado, la pantalla de cocina muestra la probabilidad de cada calidad debajo de cada plato que dice que saldrá de la olla, con los motivos y lo que la subiría."
+    },
+    "CookingHub.config.General.PutDishesAway": {
+      "en": "When true, a finished dish is moved out of the stove into the home storage whose tags want it, the way Storage Hub puts items away. If no tagged storage takes it, it goes to a storage that already holds that dish. If no storage has room, the dish stays in the stove.",
+      "zh": "设为 true 时，做好的菜会从灶具移到标签需要它的家中储物里，方式与 Storage Hub 收纳物品相同。没有带标签的储物能放时，会放进已有这道菜的储物。都放不下时，菜会留在灶具里。",
+      "text": "Si está activado, un plato terminado pasa del fogón al almacenamiento de casa cuyas etiquetas lo acepten, igual que Storage Hub guarda los objetos. Si ningún almacenamiento etiquetado lo acepta, va a uno que ya tenga ese plato. Si no hay sitio en ninguno, el plato se queda en el fogón."
+    },
+    "CookingHub.config.General.ShowUnlearnedRecipes": {
+      "en": "When true, the cooking screen also lists the recipes this stove can cook that the recipe book does not show yet, at the end of the dishes, with the food you have for each. When false, only the recipes the game shows are listed.",
+      "zh": "设为 true 时，烹饪界面会在菜品最后列出这个灶具能做、但菜谱里还没显示的菜，以及你有的食材。设为 false 时，只列出游戏显示的菜谱。",
+      "text": "Si está activado, la pantalla de cocina también muestra, al final de los platos, las recetas que este fogón puede cocinar y que el recetario aún no muestra, con la comida que tienes para cada una. Si está desactivado, solo aparecen las recetas que muestra el juego."
+    },
+    "CookingHub.config.Interface.UiScale": {
+      "en": "The size of Cooking Hub's screen, in percent, from 75 to 200. At 0 it uses the UI size set in Exiled's Toolkit (its UiScale). If the cooking screen wouldn't fit in the window at this size, it shrinks until it does.",
+      "zh": "Cooking Hub 烹饪界面的大小（百分比），范围 75 到 200。设为 0 时跟随 Exiled's Toolkit 的界面大小（它的 UiScale）。按这个大小烹饪界面放不进窗口时，会缩小到刚好放得下。",
+      "text": "El tamaño de la pantalla de Cooking Hub, en porcentaje, de 75 a 200. Con 0 usa el tamaño de interfaz elegido en Exiled's Toolkit (su UiScale). Si la pantalla de cocina no cabe en la ventana con este tamaño, se reduce hasta que quepa."
+    }
+  }
+}

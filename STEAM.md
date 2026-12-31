@@ -5,8 +5,8 @@ Required items: Exiled's Toolkit (3857695440) and Mod Manager (3857707463).
 Description (Steam BBCode):
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857711972][img]https://sldb.core-directive.com/media/steam/needs-bepinex.png?v=2[/img][/url]
 [img]https://sldb.core-directive.com/media/steam/save/1-save-safe.png?v=2[/img]
-[img]https://sldb.core-directive.com/media/steam/languages-6.png?v=1[/img]
-[url=https://sldb.core-directive.com/mods/cooking-hub/]This mod's page and the install guide in your language / 中文模组页面和安装教程 / 한국어 설치 가이드 / 日本語の導入ガイド / Как установить (на русском) / Guide d'installation en français[/url]
+[img]https://sldb.core-directive.com/media/steam/languages-7.png?v=1[/img]
+[url=https://sldb.core-directive.com/mods/cooking-hub/]This mod's page and the install guide in your language / 中文模组页面和安装教程 / 한국어 설치 가이드 / 日本語の導入ガイド / Как установить (на русском) / Guide d'installation en français / Guía de instalación en español[/url]
 
 [h2]Before you subscribe[/h2]
 [list]
@@ -27,7 +27,7 @@ Know what you can cook and how good it will turn out before you light the stove.
 [*][b]Odds and fixes:[/b] See the chance of a Failed, Average, Good and Perfect dish, and why. Buttons add a seasoning or swap spoiled food for fresh, and show how much each one helps.[/*]
 [*][b]Repeat last and fuel top up:[/b] Start the last dish again, or fill the fuel slots from your storages.[/*]
 [*][b]Put dishes away:[/b] Off by default. Finished dishes move into the storage whose tags want them.[/*]
-[*][b]Six languages:[/b] English, Chinese, Korean, Japanese, Russian and French. Korean, Japanese, Russian and French are machine translations and need Exiled's Toolkit 0.47.0 or later. The game has no French pack, so to get French, pick it in Exiled's Toolkit's Language setting.[/*]
+[*][b]Seven languages:[/b] English, Chinese, Korean, Japanese, Russian, French and Spanish. Korean, Japanese, Russian, French and Spanish are machine translations and need Exiled's Toolkit 0.47.0 or later (0.53.1 for Spanish). The game has no French pack, so to get French, pick it in Exiled's Toolkit's Language setting.[/*]
 [/list]
 
 Cooking Hub adds nothing to your save and doesn't edit game files. It does everything ProjectCook's dish preview does, so use one or the other.
@@ -62,7 +62,7 @@ For bugs, send BepInEx\LogOutput.log and BepInEx\cooking-hub.log.
 [*][b]概率和改进：[/b]显示做出失败、普通、优良和完美的概率及原因。按钮可以加入调味料，或把变质的食材换成新鲜的，并标出各能提高多少。[/*]
 [*][b]重做上一道和补充燃料：[/b]重新做上一道菜，或从储物填满燃料格。[/*]
 [*][b]自动收菜：[/b]默认关闭。做好的菜会移到标签需要它的储物里。[/*]
-[*][b]六种语言：[/b]英文、中文、韩文、日文、俄文和法文。韩文、日文、俄文和法文是机器翻译，需要 Exiled's Toolkit 0.47.0 或更高版本。游戏没有法语翻译包，想用法语请在 Exiled's Toolkit 的「Language」设置中选择。[/*]
+[*][b]七种语言：[/b]英文、中文、韩文、日文、俄文、法文和西班牙文。韩文、日文、俄文、法文和西班牙文是机器翻译，需要 Exiled's Toolkit 0.47.0 或更高版本（西班牙文需要 0.53.1）。游戏没有法语翻译包，想用法语请在 Exiled's Toolkit 的「Language」设置中选择。[/*]
 [/list]
 
 Cooking Hub 不会向存档添加任何内容，也不会修改游戏文件。它包含 ProjectCook 菜品预览的功能，两者请只装一个。

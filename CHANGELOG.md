@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.6
+
+- Now in Spanish too. This is a machine translation. For Spanish you need Exiled's Toolkit 0.53.1 or later.
+
 ## 0.10.5
 
 - Fixed: a small nudge of the mouse while you clicked food in the bag could open the Pot tab. It now opens only when the food is really being dragged.
